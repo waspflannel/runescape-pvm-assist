@@ -23,16 +23,16 @@ export const araxxorEncounter: EncounterDefinition = {
 	paths: ["minions", "acid", "darkness"],
 	dailyClosedPathRotation: ["minions", "acid", "darkness"],
 	specials: [
-		{ id: "cleave", phases: [1, 2, 3], forms: ["melee"], cadence: { minAutos: 4, maxAutos: 7 }, responseText: "Move 2+ tiles away", unverified: true },
-		{ id: "cocoon", phases: [1, 2, 3, 4], responseText: "Spam click out; pre-cast Freedom", unverified: true },
-		{ id: "web-shield", phases: [1, 2, 3], responseText: "Stop attacking", unverified: true },
-		{ id: "egg-spawn", phases: [1, 2, 3, 4], cadence: { minAutos: 4, maxAutos: 7 }, responseText: "Move away from eggs", unverified: true },
-		{ id: "acidic-spider", phases: [2, 3], paths: ["acid"], responseText: "Surge away or kill it", unverified: true },
-		{ id: "minion-wave", phases: [2, 3], paths: ["minions"], responseText: "Kill Mirrorback first", unverified: true },
-		{ id: "darkness", phases: [2, 3], paths: ["darkness"], responseText: "Stay in the light", unverified: true },
-		{ id: "instakill-swipe", phases: [2], paths: ["acid"], responseText: "Barricade or Surge off", unverified: true },
-		{ id: "putrid-acid", phases: [4], responseText: "Sidestep on impact", unverified: true },
-		{ id: "prayer-pressure", phases: [4], responseText: "Use the matching deflect prayer", unverified: true }
+		{ id: "cleave", displayName: "Cleave", phases: [1, 2, 3], forms: ["melee"], cadence: { minAutos: 4, maxAutos: 7 }, responseText: "Move 2+ tiles away", unverified: true },
+		{ id: "cocoon", displayName: "Cocoon", phases: [1, 2, 3, 4], cadence: { minAutos: 4, maxAutos: 7 }, responseText: "Spam click out; pre-cast Freedom", unverified: true },
+		{ id: "web-shield", displayName: "Web shield", phases: [1, 2, 3], cadence: { minAutos: 4, maxAutos: 7 }, responseText: "Stop attacking", unverified: true },
+		{ id: "egg-spawn", displayName: "Egg spawn", phases: [1, 2, 3, 4], cadence: { minAutos: 4, maxAutos: 7 }, responseText: "Move away from eggs", unverified: true },
+		{ id: "acidic-spider", displayName: "Acidic spider", phases: [2, 3], paths: ["acid"], cadence: { minAutos: 6, maxAutos: 8 }, responseText: "Surge away or kill it", unverified: true },
+		{ id: "minion-wave", displayName: "Minion wave", phases: [2, 3], paths: ["minions"], cadence: { minAutos: 4, maxAutos: 7 }, responseText: "Kill Mirrorback first", unverified: true },
+		{ id: "darkness", displayName: "Darkness", phases: [2, 3], paths: ["darkness"], cadence: { minAutos: 6, maxAutos: 8 }, responseText: "Stay in the light", unverified: true },
+		{ id: "instakill-swipe", displayName: "Instakill swipe", phases: [2], paths: ["acid"], cadence: { minAutos: 4, maxAutos: 7 }, responseText: "Barricade or Surge off", unverified: true },
+		{ id: "putrid-acid", displayName: "Putrid acid", phases: [4], cadence: { minAutos: 5, maxAutos: 8 }, responseText: "Sidestep on impact", unverified: true },
+		{ id: "prayer-pressure", displayName: "Prayer pressure", phases: [4], cadence: { minAutos: 4, maxAutos: 7 }, responseText: "Use the matching deflect prayer", unverified: true }
 	],
 	chatPatterns: [
 		{ id: "darkness-message", match: "plunges the area into temporary darkness", path: "darkness", specialId: "darkness", unverified: true }
@@ -102,8 +102,34 @@ export const araxxorEncounter: EncounterDefinition = {
 			enabledDefault: true,
 			trigger: { type: "state", condition: "threshold", boss: "araxxi", thresholdHp: 25000 },
 			unverified: true
+		},
+		{
+			id: "cocoon-soon",
+			tier: "info",
+			windowText: "Cocoon soon — Freedom ready?",
+			overlayText: "COCOON SOON",
+			audioClip: "alert",
+			cooldownMs: 2500,
+			enabledDefault: true,
+			trigger: { type: "forecast", specialId: "cocoon", thresholdAutos: 1 },
+			unverified: true
+		},
+		{
+			id: "cocoon-soon-act",
+			tier: "act",
+			windowText: "Cocoon imminent — Freedom now.",
+			overlayText: "FREEDOM NOW",
+			audioClip: "cocoon",
+			cooldownMs: 2500,
+			enabledDefault: false,
+			trigger: { type: "forecast", specialId: "cocoon", thresholdAutos: 1 },
+			unverified: true
 		}
 	],
+	forecaster: {
+		defaultCadenceAutos: { min: 4, max: 7 },
+		autoAttackIntervalTicks: { 1: 4, 2: 4, 3: 3, 4: 4 }
+	},
 	estimation: {
 		nearZeroHp: 1000,
 		reboundHp: 3000,

@@ -1,4 +1,4 @@
-import type { PhaseNumber } from "../encounters/types";
+import type { PhaseNumber, SpecialForm } from "../encounters/types";
 import type { FightState } from "./state/types";
 
 export interface CaptureHealthEvent {
@@ -49,6 +49,46 @@ export interface DebuffEvent {
 	confidence: number;
 }
 
+export interface SpecialObservedEvent {
+	type: "specialobserved";
+	specialId: string;
+	source: "detected" | "resynced" | "tagged";
+	at: number;
+}
+
+export interface ResyncEvent {
+	type: "resync";
+	at: number;
+}
+
+export interface FormSelectEvent {
+	type: "formselect";
+	form: SpecialForm | null;
+	at: number;
+}
+
+export type ForecastConfidence = "certain" | "likely" | "guess";
+
+export interface ForecastCandidate {
+	specialId: string;
+	label: string;
+	autosUntil: number;
+	secondsUntil: number;
+	responseText: string;
+}
+
+export interface ForecastEvent {
+	type: "forecast";
+	active: boolean;
+	form: SpecialForm | null;
+	candidates: ForecastCandidate[];
+	confidence: ForecastConfidence;
+	autosSince: number;
+	lastSpecial: { specialId: string; at: number; source: SpecialObservedEvent["source"] } | null;
+	awaitingTag: boolean;
+	at: number;
+}
+
 export interface DetectorStatusEvent {
 	type: "detectorstatus";
 	detector: string;
@@ -94,6 +134,10 @@ export type DetectionEvent =
 	| ChatLineEvent
 	| ChatMatchEvent
 	| DebuffEvent
+	| SpecialObservedEvent
+	| ResyncEvent
+	| FormSelectEvent
+	| ForecastEvent
 	| DetectorStatusEvent
 	| AlertEvent
 	| DemoAssertionEvent

@@ -1,9 +1,10 @@
 import { banner, overlayColors } from "../overlay";
-import { emit, on as onEvent, type AlertEvent, type ChatMatchEvent, type DebuffEvent } from "../events";
+import { emit, on as onEvent, type AlertEvent, type ChatMatchEvent, type DebuffEvent, type ForecastEvent } from "../events";
 import { settings } from "../settings";
 import type { EncounterDefinition, AlertDefinition } from "../../encounters/types";
 import type { FightState, ActiveFightState } from "../state/types";
 import { alertAudio } from "./audio";
+import { meetsPreCallConfidence } from "../state/forecaster";
 
 export interface AlertEngineOptions {
 	clock?: () => number;
@@ -26,7 +27,8 @@ export class AlertEngine {
 		this.unsubscribers = [
 			onEvent("fightstate", (event) => this.consumeState(event.state)),
 			onEvent("chatmatch", (event) => this.consumeChat(event)),
-			onEvent("debuff", (event) => this.consumeDebuff(event))
+			onEvent("debuff", (event) => this.consumeDebuff(event)),
+			onEvent("forecast", (event) => this.consumeForecast(event))
 		];
 	}
 
@@ -92,6 +94,23 @@ export class AlertEngine {
 		}
 	}
 
+	private consumeForecast(event: ForecastEvent): void {
+		if (this.state.status !== "active" || !event.active || !meetsPreCallConfidence(event.confidence)) {
+			return;
+		}
+		for (const alert of this.encounter.alerts) {
+			const trigger = alert.trigger;
+			if (trigger.type !== "forecast") {
+				continue;
+			}
+			const candidate = event.candidates.find((item) => item.specialId === trigger.specialId);
+			if (!candidate || candidate.autosUntil > trigger.thresholdAutos || !meetsPreCallConfidence(event.confidence)) {
+				continue;
+			}
+			this.dispatch(alert, event.at);
+		}
+	}
+
 	private dispatchStateAlerts(condition: "phase-change", state: ActiveFightState, at: number): void {
 		for (const alert of this.encounter.alerts) {
 			if (alert.trigger.type === "state" && alert.trigger.condition === condition) {
@@ -105,7 +124,8 @@ export class AlertEngine {
 			return false;
 		}
 		const currentSettings = settings.get();
-		if (!currentSettings.alertsEnabled || currentSettings.alertToggles[definition.id] === false || currentSettings.expertMode && definition.tier === "info") {
+		const enabled = currentSettings.alertToggles[definition.id] ?? definition.enabledDefault;
+		if (!currentSettings.alertsEnabled || !enabled && !allowIdle || currentSettings.expertMode && definition.tier === "info") {
 			return false;
 		}
 		const last = this.cooldowns.get(definition.id);

@@ -1,3 +1,5 @@
+import type { SpecialForm } from "../encounters/types";
+
 export type ClosedPath = "minions" | "acid" | "darkness" | null;
 
 export interface RegionSetting {
@@ -16,6 +18,7 @@ export interface Settings {
 	closedPath: ClosedPath;
 	calibrationEnabled: boolean;
 	alertToggles: Record<string, boolean>;
+	form: SpecialForm | null;
 	regions: {
 		enrage: RegionSetting | null;
 	};
@@ -35,6 +38,7 @@ export const defaultSettings: Settings = {
 	closedPath: null,
 	calibrationEnabled: false,
 	alertToggles: {},
+	form: null,
 	regions: { enrage: null }
 };
 
@@ -73,6 +77,10 @@ function readAlertToggles(value: unknown): Record<string, boolean> {
 	return Object.fromEntries(Object.entries(value).filter(([, enabled]) => typeof enabled === "boolean")) as Record<string, boolean>;
 }
 
+function readForm(value: unknown): SpecialForm | null {
+	return value === "melee" || value === "magic" || value === "ranged" ? value : null;
+}
+
 function normalize(value: unknown): Settings {
 	const raw = isRecord(value) ? value : {};
 	const closedPath = raw.closedPath === "minions" || raw.closedPath === "acid" || raw.closedPath === "darkness"
@@ -89,6 +97,7 @@ function normalize(value: unknown): Settings {
 		closedPath,
 		calibrationEnabled: typeof raw.calibrationEnabled === "boolean" ? raw.calibrationEnabled : defaultSettings.calibrationEnabled,
 		alertToggles: readAlertToggles(raw.alertToggles),
+		form: readForm(raw.form),
 		regions: {
 			enrage: readRegion(rawRegions.enrage)
 		}

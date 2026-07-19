@@ -1,6 +1,7 @@
 export type BossId = string;
 export type Path = "minions" | "acid" | "darkness";
 export type PhaseNumber = 1 | 2 | 3 | 4;
+export type SpecialForm = "melee" | "magic" | "ranged";
 
 export interface BossIdentity {
 	id: BossId;
@@ -25,9 +26,10 @@ export interface HpThreshold {
 
 export interface SpecialDefinition {
 	id: string;
+	displayName?: string;
 	phases: PhaseNumber[];
 	paths?: Path[];
-	forms?: string[];
+	forms?: SpecialForm[];
 	cadence?: { minAutos: number; maxAutos: number };
 	responseText: string;
 	unverified?: boolean;
@@ -46,6 +48,7 @@ export type AlertTier = "info" | "act";
 export type AlertTrigger =
 	| { type: "chatmatch"; patternId: string }
 	| { type: "debuff"; debuffId: string; active?: boolean }
+	| { type: "forecast"; specialId: string; thresholdAutos: number }
 	| { type: "state"; condition: "phase-change" | "threshold"; thresholdHp?: number; boss?: BossId };
 
 export interface AlertDefinition {
@@ -71,6 +74,10 @@ export interface EncounterDefinition {
 	specials: SpecialDefinition[];
 	chatPatterns: ChatPatternDefinition[];
 	alerts: AlertDefinition[];
+	forecaster: {
+		defaultCadenceAutos: { min: number; max: number };
+		autoAttackIntervalTicks: Record<PhaseNumber, number>;
+	};
 	estimation: {
 		nearZeroHp: number;
 		reboundHp: number;
