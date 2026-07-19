@@ -37,9 +37,26 @@
 						<p class="eyebrow">LIVE WINDOW</p>
 						<h2 id="hud-title">HUD</h2>
 					</div>
-					<span class="placeholder-chip">phase 0</span>
+					<span id="hud-phase" class="placeholder-chip">P—</span>
 				</div>
-				<p class="placeholder-text">HUD sockets are ready. Later phases can fill this space with encounter state.</p>
+				<div class="hud-boss-row">
+					<div>
+						<p class="eyebrow">TARGET</p>
+						<strong id="hud-boss-name">Waiting for fight</strong>
+					</div>
+					<strong id="hud-boss-hp">—</strong>
+				</div>
+				<div class="hp-track" aria-label="Boss hitpoints">
+					<div id="hud-hp-fill" class="hp-fill"></div>
+				</div>
+				<div class="hud-stats">
+					<div><span>HP</span><strong id="hud-hp-percent">—</strong></div>
+					<div><span>Enrage</span><strong id="hud-enrage">—</strong></div>
+					<div><span>Timer</span><strong id="hud-timer">—</strong></div>
+				</div>
+				<div class="hud-subline"><span id="hud-phase-source">Waiting for target</span><span id="hud-boss-timer">Boss timer —</span></div>
+				<div class="splits-heading"><span>Phase splits</span><span id="hud-path">Closed path —</span></div>
+				<ul id="hud-splits" class="splits-list"><li>—</li></ul>
 			</section>
 
 			<section id="alerts" class="panel alerts-panel" aria-labelledby="alerts-title">
@@ -102,7 +119,29 @@
 			<section id="calibration" class="panel calibration-panel" hidden aria-hidden="true" aria-labelledby="calibration-title">
 				<p class="eyebrow">INSTRUMENTATION SOCKET</p>
 				<h2 id="calibration-title">Calibration</h2>
-				<p class="placeholder-text">Calibration capture controls arrive in Phase 1.</p>
+				<p id="calibration-message" class="placeholder-text">Enable pixel permission and link the client to capture evidence.</p>
+				<div class="calibration-actions">
+					<button id="capture-full" type="button">Capture full frame</button>
+					<button id="capture-target" type="button">Capture target region</button>
+				</div>
+				<div class="manual-capture">
+					<label>x <input id="manual-x" type="number" value="0" /></label>
+					<label>y <input id="manual-y" type="number" value="0" /></label>
+					<label>w <input id="manual-w" type="number" value="320" min="1" /></label>
+					<label>h <input id="manual-h" type="number" value="120" min="1" /></label>
+					<button id="capture-manual" type="button">Capture rect</button>
+				</div>
+				<canvas id="calibration-preview" width="320" height="120" aria-label="Latest calibration preview"></canvas>
+				<div class="calibration-actions">
+					<a id="calibration-download" class="download-link" hidden download="calibration.png">Download PNG</a>
+					<button id="use-as-enrage" type="button" disabled>Use as enrage region</button>
+				</div>
+				<div class="log-heading"><span>Detector log</span><span id="calibration-capture-count">0 / 20 captures</span></div>
+				<pre id="detector-log" class="detector-log">{ "kind": "calibration", "status": "ready" }</pre>
+				<div class="calibration-actions">
+					<button id="copy-detector-log" type="button">Copy log</button>
+					<button id="download-detector-log" type="button">Download log</button>
+				</div>
 			</section>
 
 			<section id="demo-controls" class="panel demo-panel" hidden aria-labelledby="demo-title">
@@ -123,8 +162,12 @@
 						<option value="not-linked">Simulate: client not linked</option>
 						<option value="healthy">Simulate: healthy Alt1</option>
 					</select>
-					<button id="demo-start" type="button">Run health demo</button>
+					<div class="demo-buttons">
+						<button id="demo-start" type="button">Run full-kill demo</button>
+						<button id="demo-abandoned" type="button">Run abandoned demo</button>
+					</div>
 				</div>
+				<div id="overlay-preview" class="overlay-preview" hidden aria-live="polite"></div>
 			</section>
 
 			<footer class="app-footer" aria-live="polite">

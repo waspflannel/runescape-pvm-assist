@@ -9,6 +9,9 @@ import {
 import { type CaptureLoop, type DetectorStatus } from "./core/capture";
 import { settings, type ClosedPath, type SettingsStore } from "./core/settings";
 import { type DemoDriver, type DemoEnvironmentMode } from "./demo";
+import type { EncounterDefinition, BossId, Path } from "./encounters/types";
+import type { FightState, ActiveFightState } from "./core/state/types";
+import type { FightStateMachine } from "./core/state/machine";
 
 function getElement<T extends HTMLElement>(id: string): T {
 	const element = document.getElementById(id);
@@ -140,6 +143,90 @@ function renderCaptureHealth(event: CaptureHealthEvent): void {
 	getElement<HTMLSpanElement>("capture-health").textContent = `Capture: ${event.fps.toFixed(1)} fps · ${event.lastFrameMs} ms last frame`;
 }
 
+function formatDuration(seconds: number): string {
+	const safeSeconds = Math.max(0, Math.floor(seconds));
+	const minutes = Math.floor(safeSeconds / 60);
+	return `${minutes}:${String(safeSeconds % 60).padStart(2, "0")}`;
+}
+
+function formatHp(hp: number): string {
+	return hp.toLocaleString("en-US");
+}
+
+function displayPath(path: Path | null): string {
+	return path ? path[0].toUpperCase() + path.slice(1) : "—";
+}
+
+function renderHud(state: FightState, encounter: EncounterDefinition): void {
+	const name = getElement<HTMLElement>("hud-boss-name");
+	const hp = getElement<HTMLElement>("hud-boss-hp");
+	const hpPercent = getElement<HTMLElement>("hud-hp-percent");
+	const hpFill = getElement<HTMLElement>("hud-hp-fill");
+	const phase = getElement<HTMLElement>("hud-phase");
+	const enrage = getElement<HTMLElement>("hud-enrage");
+	const timer = getElement<HTMLElement>("hud-timer");
+	const phaseSource = getElement<HTMLElement>("hud-phase-source");
+	const bossTimer = getElement<HTMLElement>("hud-boss-timer");
+	const splits = getElement<HTMLUListElement>("hud-splits");
+	const path = getElement<HTMLElement>("hud-path");
+
+	if (state.status === "idle") {
+		name.textContent = state.lastKill ? "Waiting for next fight" : "Waiting for fight";
+		hp.textContent = "—";
+		hpPercent.textContent = "—";
+		hpFill.style.width = "0%";
+		phase.textContent = "P—";
+		enrage.textContent = "—";
+		timer.textContent = state.lastKill ? formatDuration(state.lastKill.durationSeconds) : "—";
+		phaseSource.textContent = state.lastKill ? "Last kill recorded" : "Waiting for target";
+		bossTimer.textContent = "Boss timer —";
+		path.textContent = `Closed path ${displayPath(settings.get().closedPath)}`;
+		renderSplits(splits, state.lastKill?.splits ?? []);
+		return;
+	}
+
+	const active: ActiveFightState = state;
+	const boss = encounter.bosses.find((identity) => identity.id === active.boss);
+	const maxHp = boss?.maxHp ?? null;
+	const percent = active.bossHp !== null && maxHp ? Math.max(0, Math.min(100, active.bossHp / maxHp * 100)) : null;
+	name.textContent = boss?.name ?? "Unknown target";
+	hp.textContent = active.bossHp === null ? "—" : formatHp(active.bossHp);
+	hpPercent.textContent = percent === null ? "—" : `${percent.toFixed(1)}%`;
+	hpFill.style.width = `${percent ?? 0}%`;
+	phase.textContent = `${encounter.phases.find((definition) => definition.id === active.phase)?.displayName ?? `P${active.phase}`}${active.phaseSource === "estimated" ? " est." : ""}`;
+	enrage.textContent = active.enrage === null ? "—" : `${active.enrage}%`;
+	timer.textContent = formatDuration((Date.now() - active.startedAt) / 1000);
+	phaseSource.textContent = active.phaseSource === "estimated" ? "Phase estimate" : "Phase from OCR";
+	bossTimer.textContent = `Boss timer ${active.bossTimerSeconds === null ? "—" : formatDuration(active.bossTimerSeconds)}`;
+	path.textContent = `Closed path ${displayPath(settings.get().closedPath)}`;
+	renderSplits(splits, active.splits);
+}
+
+function renderSplits(list: HTMLUListElement, values: Array<{ phase: number; seconds: number }>): void {
+	list.replaceChildren();
+	if (values.length === 0) {
+		const item = document.createElement("li");
+		item.textContent = "—";
+		list.append(item);
+		return;
+	}
+	for (const split of values) {
+		const item = document.createElement("li");
+		item.textContent = `P${split.phase} ${formatDuration(split.seconds)}`;
+		list.append(item);
+	}
+}
+
+function renderOverlayPreview(text: string): void {
+	if (a1lib.hasAlt1) {
+		return;
+	}
+	const preview = getElement<HTMLElement>("overlay-preview");
+	preview.hidden = false;
+	preview.textContent = `Overlay preview · ${text}`;
+	window.setTimeout(() => { preview.hidden = true; }, 1800);
+}
+
 function renderDetectorStatuses(statuses: DetectorStatus[]): void {
 	const target = getElement<HTMLSpanElement>("detector-health");
 	if (statuses.length === 0) {
@@ -154,6 +241,7 @@ export interface UiController {
 	showBrowserMode(): void;
 	connectCapture(loop: CaptureLoop): void;
 	connectDemo(driver: DemoDriver): void;
+	connectPhase1(machine: FightStateMachine, encounter: EncounterDefinition): void;
 }
 
 export function bindUi(store: SettingsStore = settings): UiController {
@@ -176,14 +264,30 @@ export function bindUi(store: SettingsStore = settings): UiController {
 			const controls = getElement<HTMLElement>("demo-controls");
 			const mode = getElement<HTMLSelectElement>("demo-environment");
 			const start = getElement<HTMLButtonElement>("demo-start");
+			const abandoned = getElement<HTMLButtonElement>("demo-abandoned");
 			if (!a1lib.hasAlt1) {
 				controls.hidden = false;
 			}
 			mode.addEventListener("change", () => driver.setEnvironmentMode(mode.value as DemoEnvironmentMode));
 			start.addEventListener("click", () => {
 				driver.start();
-				addAlert("Demo started: synthetic capture health is flowing through the event bus.");
+				addAlert("Full-kill demo started: target, timer, phase, and threshold events are flowing through the event bus.");
 			});
+			abandoned.addEventListener("click", () => {
+				driver.startAbandoned();
+				addAlert("Abandoned demo started: target loss will reset the state machine.");
+			});
+		},
+		connectPhase1(machine: FightStateMachine, encounter: EncounterDefinition): void {
+			let current = machine.getState();
+			renderHud(current, encounter);
+			onEvent("fightstate", (event) => {
+				current = event.state;
+				renderHud(current, encounter);
+			});
+			onEvent("overlaybanner", (event) => renderOverlayPreview(event.text));
+			store.subscribe(() => renderHud(current, encounter));
+			window.setInterval(() => renderHud(current, encounter), 250);
 		}
 	};
 }
