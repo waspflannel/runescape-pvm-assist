@@ -1,0 +1,7 @@
+node_modules/
+dist/
+
+# Design/planning docs stay local — only code gets pushed
+DESIGN.md
+phases/
+docs/
