@@ -59,6 +59,18 @@
 				<ul id="hud-splits" class="splits-list"><li>—</li></ul>
 			</section>
 
+			<section id="forecast-card" class="forecast-card" hidden aria-labelledby="forecast-title">
+				<div class="forecast-heading"><span id="forecast-title">Next special</span><span id="forecast-confidence" class="confidence-chip">guess</span></div>
+				<strong id="forecast-next">Next special unknown</strong>
+				<div class="forecast-eta"><span id="forecast-eta-text">No forecast</span><span id="forecast-form">Form unknown</span></div>
+				<div class="forecast-track" aria-label="Forecast countdown"><div id="forecast-progress" class="forecast-progress"></div></div>
+				<p id="forecast-secondary" class="forecast-secondary"></p>
+				<div id="forecast-resync" class="forecast-resync" hidden>
+					<span>Alt+1 resync — which one?</span>
+					<div id="forecast-resync-candidates" class="forecast-resync-candidates"></div>
+				</div>
+			</section>
+
 			<section id="alerts" class="panel alerts-panel" aria-labelledby="alerts-title">
 				<div class="panel-heading">
 					<div>
@@ -105,6 +117,15 @@
 							<option value="darkness">Darkness</option>
 						</select>
 					</label>
+					<label class="setting-row" for="manual-form">
+						<span><strong>Boss form</strong><small>Optional selector; unknown keeps a wider forecast.</small></span>
+						<select id="manual-form">
+							<option value="">Unknown</option>
+							<option value="melee">Melee</option>
+							<option value="magic">Magic</option>
+							<option value="ranged">Ranged</option>
+						</select>
+					</label>
 					<label class="setting-row setting-toggle" for="calibration-enabled">
 						<span><strong>Calibration mode</strong><small>Collect pixels, reader diagnostics, and debuff icons.</small></span>
 						<input id="calibration-enabled" type="checkbox" />
@@ -146,6 +167,7 @@
 				<div class="calibration-actions">
 					<button id="copy-detector-log" type="button">Copy log</button>
 					<button id="download-detector-log" type="button">Download log</button>
+					<button id="download-special-timeline" type="button">Download special timeline</button>
 				</div>
 			</section>
 
@@ -171,6 +193,7 @@
 						<button id="demo-start" type="button">Run full-kill demo</button>
 						<button id="demo-abandoned" type="button">Run abandoned demo</button>
 						<button id="demo-mechanics" type="button">Run mechanics demo</button>
+						<button id="demo-forecast" type="button">Run forecast demo</button>
 					</div>
 				</div>
 				<div id="overlay-preview" class="overlay-preview" hidden aria-live="polite"></div>

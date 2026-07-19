@@ -6,7 +6,7 @@
   "scripts": {
     "build": "webpack",
     "watch": "webpack --watch",
-    "test": "node --experimental-transform-types tests/enrage-parser.test.mts"
+		"test": "node --experimental-transform-types tests/enrage-parser.test.mts && node --experimental-transform-types tests/forecaster.test.mts"
   },
   "dependencies": {
     "alt1": "^0.0.1"

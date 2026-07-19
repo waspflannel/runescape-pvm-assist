@@ -2,6 +2,7 @@ import "./style.css";
 import * as a1lib from "alt1/base";
 import { CaptureLoop } from "./core/capture";
 import { getEnvironmentSnapshot, initializeEnvironmentEvents } from "./core/env";
+import { emit, on as onEvent } from "./core/events";
 import { CalibrationController } from "./core/calibration";
 import { TargetDetector } from "./core/detectors/target";
 import { BossTimerDetector } from "./core/detectors/bosstimer";
@@ -9,6 +10,7 @@ import { EnrageDetector } from "./core/detectors/enrage";
 import { ChatDetector } from "./core/detectors/chat";
 import { DebuffDetector } from "./core/detectors/buffs";
 import { FightStateMachine } from "./core/state/machine";
+import { Forecaster } from "./core/state/forecaster";
 import { AlertEngine } from "./core/alerts/engine";
 import { araxxorEncounter } from "./encounters/araxxor";
 import { settings } from "./core/settings";
@@ -45,8 +47,41 @@ function boot(): void {
 	calibration.bind();
 	const alertEngine = new AlertEngine(araxxorEncounter, { clock: () => demoDriven ? demoClock : Date.now() });
 	alertEngine.connect();
+	const forecaster = new Forecaster(araxxorEncounter);
+	const forecastClock = () => demoDriven ? demoClock : Date.now();
+	const publishForecast = (forecast: ReturnType<Forecaster["consume"]>): void => {
+		if (forecast) {
+			emit(forecast);
+		}
+	};
+	onEvent("fightstate", (event) => publishForecast(forecaster.consume(event, event.state, forecastClock())));
+	onEvent("capturehealth", () => publishForecast(forecaster.tick(machine.getState(), forecastClock())));
+	onEvent("specialobserved", (event) => publishForecast(forecaster.consume(event, machine.getState(), event.at)));
+	onEvent("resync", (event) => publishForecast(forecaster.consume(event, machine.getState(), event.at)));
+	onEvent("chatmatch", (event) => {
+		if (event.specialId) {
+			emit({ type: "specialobserved", specialId: event.specialId, source: "detected", at: forecastClock() });
+		}
+	});
+	onEvent("debuff", (event) => {
+		if (event.active && event.id === "cocoon-stun") {
+			emit({ type: "specialobserved", specialId: "cocoon", source: "detected", at: forecastClock() });
+		}
+	});
+	settings.subscribe((next) => publishForecast(forecaster.setForm(next.form, machine.getState(), forecastClock())));
+	if (a1lib.hasAlt1) {
+		a1lib.on("alt1pressed", () => {
+			const at = forecastClock();
+			if (machine.getState().status === "active") {
+				emit({ type: "resync", at });
+			} else {
+				emit({ type: "detectorstatus", detector: "forecaster", status: "resync-ignored", detail: "Alt+1 outside a fight" });
+			}
+		});
+	}
 	machine.connect();
 	ui.connectPhase1(machine, araxxorEncounter);
+	ui.connectForecaster(forecaster);
 	ui.connectCapture(capture);
 
 	if (a1lib.hasAlt1) {
@@ -69,6 +104,8 @@ function boot(): void {
 		demo.startFullKill();
 	} else if (demoQuery === "mechanics") {
 		demo.startMechanicsKill();
+	} else if (demoQuery === "forecast") {
+		demo.startForecastKill();
 	} else if (demoQuery === "health") {
 		demo.startHealth();
 	} else if (demoQuery === "abandoned") {

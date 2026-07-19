@@ -37,7 +37,9 @@ function formatStatus(statuses: DetectorStatus[]): object {
 export class CalibrationController {
 	private readonly captures: CalibrationCapture[] = [];
 	private readonly logLines: string[] = [];
+	private readonly specialTimeline: Array<{ t: number; specialId: string; source: string }> = [];
 	private current: CalibrationCapture | null = null;
+	private activeFightStartedAt: number | null = null;
 	private objectUrl: string | null = null;
 	private readonly unsubscribers: Array<() => void> = [];
 
@@ -59,8 +61,20 @@ export class CalibrationController {
 		getElement<HTMLButtonElement>("use-as-enrage").addEventListener("click", () => this.useCurrentAsEnrage());
 		getElement<HTMLButtonElement>("copy-detector-log").addEventListener("click", () => void this.copyLog());
 		getElement<HTMLButtonElement>("download-detector-log").addEventListener("click", () => this.downloadLog());
+		getElement<HTMLButtonElement>("download-special-timeline").addEventListener("click", () => this.downloadTimeline());
 
-		this.unsubscribers.push(onAny((event) => this.appendLog({ kind: "event", at: Date.now(), event })));
+		this.unsubscribers.push(onAny((event) => {
+			this.appendLog({ kind: "event", at: Date.now(), event });
+			if (event.type === "fightstate") {
+				if (event.state.status === "active" && this.activeFightStartedAt !== event.state.startedAt) {
+					this.specialTimeline.length = 0;
+				}
+				this.activeFightStartedAt = event.state.status === "active" ? event.state.startedAt : null;
+			}
+			if (event.type === "specialobserved" && settings.get().calibrationEnabled && this.activeFightStartedAt !== null) {
+				this.specialTimeline.push({ t: Math.max(0, event.at - this.activeFightStartedAt), specialId: event.specialId, source: event.source });
+			}
+		}));
 		this.unsubscribers.push(this.bossTimerDetector.onStatus((status) => this.appendLog({ kind: "bosstimer", at: Date.now(), status })));
 		this.unsubscribers.push(this.enrageDetector.onStatus((diagnostics) => this.appendLog({ kind: "enrage-status", at: Date.now(), diagnostics })));
 		this.unsubscribers.push(this.captureLoop.onStatus((statuses) => this.appendLog(formatStatus(statuses))));
@@ -234,5 +248,15 @@ export class CalibrationController {
 		link.download = "detector-log.jsonl";
 		link.click();
 		URL.revokeObjectURL(link.href);
+	}
+
+	private downloadTimeline(): void {
+		const blob = new Blob([JSON.stringify(this.specialTimeline, null, 2)], { type: "application/json" });
+		const link = document.createElement("a");
+		link.href = URL.createObjectURL(blob);
+		link.download = "special-timeline.json";
+		link.click();
+		URL.revokeObjectURL(link.href);
+		this.setMessage(`${this.specialTimeline.length} special timeline entries exported.`);
 	}
 }

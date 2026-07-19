@@ -99,6 +99,20 @@ export function createMechanicsKillScript(): DemoScript {
 	return mechanics.sort((left, right) => left.atMs - right.atMs);
 }
 
+export function createForecastKillScript(): DemoScript {
+	const events = createFullKillScript().filter((entry) => !(entry.event.type === "target" && entry.event.hp === 0));
+	const finalBoss = araxxorEncounter.bosses[1].name;
+	const forecastEvents: DemoScriptEntry[] = [
+		...events,
+		{ atMs: 1000, event: { type: "specialobserved", specialId: "cleave", source: "detected", at: 1000 } },
+		{ atMs: 4500, event: { type: "resync", at: 4500 } },
+		{ atMs: 5000, event: { type: "specialobserved", specialId: "cocoon", source: "tagged", at: 5000 } },
+		{ atMs: 13000, event: { type: "forecast", active: true, form: "melee", candidates: [{ specialId: "cocoon", label: "Cocoon", autosUntil: 1, secondsUntil: 2.4, responseText: "Spam click out; pre-cast Freedom" }], confidence: "likely", autosSince: 5, lastSpecial: null, awaitingTag: false, at: 13000 } },
+		{ atMs: 22000, event: { type: "target", name: finalBoss, hp: 0 } }
+	];
+	return [...forecastEvents, ...healthEvents(22000)].sort((left, right) => left.atMs - right.atMs);
+}
+
 export interface DemoDriverOptions {
 	setTime?: (atMs: number) => void;
 }
@@ -162,6 +176,54 @@ export class DemoDriver {
 			emit({ type: "demoassertion", name: "poison info alert", passed: alertCounts.get("poison") === 1, detail: `${alertCounts.get("poison") ?? 0} dispatches` });
 			this.demoCleanup?.();
 		}, 12400);
+		this.timers.push(finish);
+	}
+
+	startForecastKill(): void {
+		this.start(createForecastKillScript());
+		let sawCertain = false;
+		let sawLikely = false;
+		let sawGuess = false;
+		let sawNeverRepeat = false;
+		let sawResync = false;
+		let sawPreCallWindow = false;
+		let lowestCocoonAutos = Number.POSITIVE_INFINITY;
+		let preCallConfidence = "none";
+		let preCallCount = 0;
+		let actPreCallCount = 0;
+		const unsubscribeForecast = onEvent("forecast", (event) => {
+			if (event.confidence === "certain") sawCertain = true;
+			if (event.confidence === "likely") sawLikely = true;
+			if (event.confidence === "guess") sawGuess = true;
+			if (event.awaitingTag) sawResync = true;
+			if (event.lastSpecial?.specialId === "cocoon" && !event.candidates.some((candidate) => candidate.specialId === "cocoon")) {
+				sawNeverRepeat = true;
+			}
+			const cocoon = event.candidates.find((candidate) => candidate.specialId === "cocoon");
+			if (cocoon) lowestCocoonAutos = Math.min(lowestCocoonAutos, cocoon.autosUntil);
+			if (cocoon && cocoon.autosUntil <= 1) preCallConfidence = event.confidence;
+			if (cocoon && cocoon.autosUntil <= 1 && event.confidence !== "guess") {
+				sawPreCallWindow = true;
+			}
+		});
+		const unsubscribeAlerts = onEvent("alert", (event) => {
+			if (event.alertId === "cocoon-soon") preCallCount += 1;
+			if (event.alertId === "cocoon-soon-act") actPreCallCount += 1;
+		});
+		this.demoCleanup = () => {
+			unsubscribeForecast();
+			unsubscribeAlerts();
+			this.demoCleanup = null;
+		};
+		const finish = setTimeout(() => {
+			emit({ type: "demoassertion", name: "certain anchor", passed: sawCertain, detail: sawCertain ? "positive detection anchored the model" : "no certain forecast observed" });
+			emit({ type: "demoassertion", name: "resync confidence", passed: sawLikely && sawResync, detail: `${sawLikely ? "likely" : "no likely"}; ${sawResync ? "tag strip shown" : "no tag strip"}` });
+			emit({ type: "demoassertion", name: "never-repeat", passed: sawNeverRepeat, detail: sawNeverRepeat ? "cocoon excluded after tagged anchor" : "anchor was not excluded" });
+			emit({ type: "demoassertion", name: "guess degradation", passed: sawGuess, detail: sawGuess ? "forecast de-emphasized after drift" : "confidence did not reach guess" });
+			emit({ type: "demoassertion", name: "info pre-call", passed: preCallCount > 0, detail: `${preCallCount} dispatches; model window ${sawPreCallWindow ? "observed" : "missing"}; lowest cocoon ETA ${Number.isFinite(lowestCocoonAutos) ? lowestCocoonAutos : "none"}; confidence ${preCallConfidence}` });
+			emit({ type: "demoassertion", name: "act pre-call blocked at guess", passed: actPreCallCount === 0, detail: `${actPreCallCount} act-tier forecast dispatches` });
+			this.demoCleanup?.();
+		}, 22400);
 		this.timers.push(finish);
 	}
 

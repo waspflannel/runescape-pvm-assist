@@ -1,5 +1,5 @@
 import * as a1lib from "alt1/base";
-import { on as onEvent, type AlertEvent, type CaptureHealthEvent, type DemoAssertionEvent } from "./core/events";
+import { emit, on as onEvent, type AlertEvent, type CaptureHealthEvent, type DemoAssertionEvent, type ForecastEvent } from "./core/events";
 import {
 	getAlt1Api,
 	subscribeEnvironment,
@@ -9,9 +9,10 @@ import {
 import { type CaptureLoop, type DetectorStatus } from "./core/capture";
 import { settings, type ClosedPath, type SettingsStore } from "./core/settings";
 import { type DemoDriver, type DemoEnvironmentMode } from "./demo";
-import type { EncounterDefinition, BossId, Path } from "./encounters/types";
+import type { EncounterDefinition, BossId, Path, SpecialForm } from "./encounters/types";
 import type { FightState, ActiveFightState } from "./core/state/types";
 import type { FightStateMachine } from "./core/state/machine";
+import type { Forecaster } from "./core/state/forecaster";
 
 function getElement<T extends HTMLElement>(id: string): T {
 	const element = document.getElementById(id);
@@ -43,6 +44,46 @@ function renderAlert(event: AlertEvent): void {
 
 function renderDemoAssertion(event: DemoAssertionEvent): void {
 	addAlert(`${event.passed ? "PASS" : "FAIL"} · ${event.name} · ${event.detail}`);
+}
+
+function renderForecast(event: ForecastEvent): void {
+	const card = getElement<HTMLElement>("forecast-card");
+	const confidence = getElement<HTMLElement>("forecast-confidence");
+	const next = getElement<HTMLElement>("forecast-next");
+	const eta = getElement<HTMLElement>("forecast-eta-text");
+	const form = getElement<HTMLElement>("forecast-form");
+	const progress = getElement<HTMLElement>("forecast-progress");
+	const secondary = getElement<HTMLElement>("forecast-secondary");
+	const resync = getElement<HTMLElement>("forecast-resync");
+	const resyncCandidates = getElement<HTMLElement>("forecast-resync-candidates");
+	card.hidden = !event.active || event.candidates.length === 0;
+	if (!event.active || event.candidates.length === 0) {
+		return;
+	}
+	card.dataset.confidence = event.confidence;
+	confidence.textContent = event.confidence;
+	form.textContent = event.form ? `Form ${event.form}` : "Form unknown";
+	const [top, ...rest] = event.candidates;
+	if (!top) {
+		return;
+	}
+	next.textContent = `Next: ${top.label}`;
+	eta.textContent = `~${top.autosUntil} autos (≈${top.secondsUntil.toFixed(1)}s)`;
+	progress.style.width = `${Math.max(5, Math.min(100, top.autosUntil / Math.max(1, top.autosUntil + 1) * 100))}%`;
+	secondary.textContent = event.confidence === "guess"
+		? "Resync with Alt+1 — forecast is stale."
+		: rest.slice(0, 3).map((candidate) => `${candidate.label} ~${candidate.autosUntil}`).join(" · ");
+	resync.hidden = !event.awaitingTag;
+	resyncCandidates.replaceChildren();
+	if (event.awaitingTag) {
+		for (const candidate of event.candidates.slice(0, 4)) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = candidate.label;
+			button.addEventListener("click", () => emit({ type: "specialobserved", specialId: candidate.specialId, source: "tagged", at: Date.now() }));
+			resyncCandidates.append(button);
+		}
+	}
 }
 
 function renderEnvironment(report: EnvironmentReport): void {
@@ -92,6 +133,7 @@ function renderSettings(store: SettingsStore): void {
 	const alertsEnabled = getElement<HTMLInputElement>("alerts-enabled");
 	const expertMode = getElement<HTMLInputElement>("expert-mode");
 	const closedPath = getElement<HTMLSelectElement>("closed-path");
+	const manualForm = getElement<HTMLSelectElement>("manual-form");
 	const calibrationEnabled = getElement<HTMLInputElement>("calibration-enabled");
 
 	store.subscribe((next) => {
@@ -101,6 +143,7 @@ function renderSettings(store: SettingsStore): void {
 		alertsEnabled.checked = next.alertsEnabled;
 		expertMode.checked = next.expertMode;
 		closedPath.value = next.closedPath ?? "";
+		manualForm.value = next.form ?? "";
 		calibrationEnabled.checked = next.calibrationEnabled;
 		getElement<HTMLElement>("calibration").hidden = !next.calibrationEnabled;
 	});
@@ -110,6 +153,7 @@ function renderSettings(store: SettingsStore): void {
 	alertsEnabled.addEventListener("change", () => store.set("alertsEnabled", alertsEnabled.checked));
 	expertMode.addEventListener("change", () => store.set("expertMode", expertMode.checked));
 	closedPath.addEventListener("change", () => store.set("closedPath", closedPath.value === "" ? null : closedPath.value as ClosedPath));
+	manualForm.addEventListener("change", () => store.set("form", manualForm.value === "" ? null : manualForm.value as SpecialForm));
 	calibrationEnabled.addEventListener("change", () => store.set("calibrationEnabled", calibrationEnabled.checked));
 }
 
@@ -250,6 +294,7 @@ export interface UiController {
 	connectCapture(loop: CaptureLoop): void;
 	connectDemo(driver: DemoDriver): void;
 	connectPhase1(machine: FightStateMachine, encounter: EncounterDefinition): void;
+	connectForecaster(forecaster: Forecaster): void;
 }
 
 export function bindUi(store: SettingsStore = settings): UiController {
@@ -257,6 +302,7 @@ export function bindUi(store: SettingsStore = settings): UiController {
 	renderSettings(store);
 	bindOverlayTest();
 	onEvent("capturehealth", renderCaptureHealth);
+	onEvent("forecast", renderForecast);
 
 	return {
 		showBrowserMode(): void {
@@ -274,6 +320,7 @@ export function bindUi(store: SettingsStore = settings): UiController {
 			const start = getElement<HTMLButtonElement>("demo-start");
 			const abandoned = getElement<HTMLButtonElement>("demo-abandoned");
 			const mechanics = getElement<HTMLButtonElement>("demo-mechanics");
+			const forecast = getElement<HTMLButtonElement>("demo-forecast");
 			if (!a1lib.hasAlt1) {
 				controls.hidden = false;
 			}
@@ -290,6 +337,10 @@ export function bindUi(store: SettingsStore = settings): UiController {
 				driver.startMechanicsKill();
 				addAlert("Mechanics demo started: chat, debuff, cooldown, audio, and idle-suppression checks are running.");
 			});
+			forecast.addEventListener("click", () => {
+				driver.startForecastKill();
+				addAlert("Forecast demo started: anchors, resync, never-repeat, drift, and pre-call checks are running.");
+			});
 		},
 		connectPhase1(machine: FightStateMachine, encounter: EncounterDefinition): void {
 			let current = machine.getState();
@@ -303,6 +354,20 @@ export function bindUi(store: SettingsStore = settings): UiController {
 			onEvent("demoassertion", renderDemoAssertion);
 			store.subscribe(() => renderHud(current, encounter));
 			window.setInterval(() => renderHud(current, encounter), 250);
+		},
+		connectForecaster(forecaster: Forecaster): void {
+			const state = forecaster.getState();
+			renderForecast({
+				type: "forecast",
+				active: false,
+				form: state.form,
+				candidates: [],
+				confidence: state.confidence,
+				autosSince: state.autosSince,
+				lastSpecial: state.lastSpecial,
+				awaitingTag: state.awaitingTag,
+				at: Date.now()
+			});
 		}
 	};
 }

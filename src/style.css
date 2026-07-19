@@ -87,6 +87,21 @@ select, input[type="number"] { padding: 5px 6px; }
 .splits-heading { margin-top: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .splits-list { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 0; padding: 0; list-style: none; }
 .splits-list li { padding: 3px 5px; border: 1px solid var(--line); border-radius: 3px; color: var(--text); font-size: 10px; }
+.forecast-card { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.forecast-card[data-confidence="guess"] { color: var(--muted); }
+.forecast-heading, .forecast-eta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.confidence-chip { padding: 2px 5px; border: 1px solid var(--teal); border-radius: 3px; color: var(--teal); font-size: 9px; text-transform: uppercase; }
+.forecast-card[data-confidence="likely"] .confidence-chip { border-color: var(--amber); color: var(--amber); }
+.forecast-card[data-confidence="guess"] .confidence-chip { border-color: var(--muted); color: var(--muted); }
+.forecast-card > strong { display: block; margin-top: 6px; font-size: 14px; }
+.forecast-eta { margin-top: 5px; color: var(--muted); font-size: 10px; }
+.forecast-track { height: 5px; margin-top: 7px; overflow: hidden; border-radius: 3px; background: #28313b; }
+.forecast-progress { width: 0%; height: 100%; border-radius: inherit; background: var(--teal); transition: width .25s ease; }
+.forecast-card[data-confidence="guess"] .forecast-progress { background: var(--muted); }
+.forecast-secondary { margin-top: 7px; color: var(--muted); font-size: 10px; }
+.forecast-resync { display: grid; gap: 5px; margin-top: 8px; padding: 6px; border-left: 2px solid var(--amber); color: #ffd18a; background: rgba(242,173,69,.08); font-size: 10px; }
+.forecast-resync-candidates { display: flex; flex-wrap: wrap; gap: 4px; }
+.forecast-resync-candidates button { padding: 4px 6px; }
 .alerts-panel { min-height: 69px; }
 .alert-list { color: var(--muted); }
 .alert-list li { padding: 5px 6px; border-left: 2px solid var(--teal); background: rgba(49,196,203,.06); }
