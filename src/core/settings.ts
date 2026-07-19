@@ -15,6 +15,7 @@ export interface Settings {
 	expertMode: boolean;
 	closedPath: ClosedPath;
 	calibrationEnabled: boolean;
+	alertToggles: Record<string, boolean>;
 	regions: {
 		enrage: RegionSetting | null;
 	};
@@ -33,6 +34,7 @@ export const defaultSettings: Settings = {
 	expertMode: false,
 	closedPath: null,
 	calibrationEnabled: false,
+	alertToggles: {},
 	regions: { enrage: null }
 };
 
@@ -64,6 +66,13 @@ function readRegion(value: unknown): RegionSetting | null {
 	return { x: x as number, y: y as number, w: w as number, h: h as number };
 }
 
+function readAlertToggles(value: unknown): Record<string, boolean> {
+	if (!isRecord(value)) {
+		return {};
+	}
+	return Object.fromEntries(Object.entries(value).filter(([, enabled]) => typeof enabled === "boolean")) as Record<string, boolean>;
+}
+
 function normalize(value: unknown): Settings {
 	const raw = isRecord(value) ? value : {};
 	const closedPath = raw.closedPath === "minions" || raw.closedPath === "acid" || raw.closedPath === "darkness"
@@ -79,6 +88,7 @@ function normalize(value: unknown): Settings {
 		expertMode: typeof raw.expertMode === "boolean" ? raw.expertMode : defaultSettings.expertMode,
 		closedPath,
 		calibrationEnabled: typeof raw.calibrationEnabled === "boolean" ? raw.calibrationEnabled : defaultSettings.calibrationEnabled,
+		alertToggles: readAlertToggles(raw.alertToggles),
 		regions: {
 			enrage: readRegion(rawRegions.enrage)
 		}

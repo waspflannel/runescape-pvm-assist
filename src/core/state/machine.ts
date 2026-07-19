@@ -1,4 +1,4 @@
-import { emit, on as onEvent, type BossTimerEvent, type EnrageEvent, type TargetEvent } from "../events";
+import { emit, on as onEvent, type BossTimerEvent, type ChatMatchEvent, type EnrageEvent, type TargetEvent } from "../events";
 import type { EncounterDefinition, BossId, PhaseNumber } from "../../encounters/types";
 import type { ActiveFightState, FightState, KillSummary, PhaseSplit } from "./types";
 
@@ -45,6 +45,7 @@ export class FightStateMachine {
 			onEvent("targetlost", () => this.consume({ type: "targetlost" })),
 			onEvent("bosstimer", (event) => this.consume(event)),
 			onEvent("enrage", (event) => this.consume(event)),
+			onEvent("chatmatch", (event) => this.consume(event)),
 			onEvent("capturehealth", () => this.tick())
 		];
 		emit({ type: "fightstate", state: this.getState() });
@@ -68,7 +69,7 @@ export class FightStateMachine {
 		};
 	}
 
-	consume(event: TargetEvent | BossTimerEvent | EnrageEvent | { type: "targetlost" }, at = this.clock()): void {
+	consume(event: TargetEvent | BossTimerEvent | EnrageEvent | ChatMatchEvent | { type: "targetlost" }, at = this.clock()): void {
 		this.tick(at);
 		if (event.type === "target") {
 			this.consumeTarget(event, at);
@@ -76,8 +77,20 @@ export class FightStateMachine {
 			this.consumeTargetLost(at);
 		} else if (event.type === "bosstimer") {
 			this.consumeTimer(event, at);
+		} else if (event.type === "chatmatch") {
+			this.consumeChatMatch(event);
 		} else {
 			this.consumeEnrage(event, at);
+		}
+	}
+
+	private consumeChatMatch(event: ChatMatchEvent): void {
+		if (this.state.status !== "active") {
+			return;
+		}
+		const pattern = this.encounter.chatPatterns.find((candidate) => candidate.id === event.patternId);
+		if (pattern?.path && this.state.path !== pattern.path) {
+			this.commit({ ...this.state, path: pattern.path });
 		}
 	}
 

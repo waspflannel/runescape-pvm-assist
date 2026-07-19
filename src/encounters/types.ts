@@ -36,6 +36,28 @@ export interface SpecialDefinition {
 export interface ChatPatternDefinition {
 	id: string;
 	match: string;
+	path?: Path;
+	specialId?: string;
+	unverified?: boolean;
+}
+
+export type AlertTier = "info" | "act";
+
+export type AlertTrigger =
+	| { type: "chatmatch"; patternId: string }
+	| { type: "debuff"; debuffId: string; active?: boolean }
+	| { type: "state"; condition: "phase-change" | "threshold"; thresholdHp?: number; boss?: BossId };
+
+export interface AlertDefinition {
+	id: string;
+	tier: AlertTier;
+	windowText: string;
+	overlayText: string;
+	audioClip: string;
+	cooldownMs: number;
+	enabledDefault: boolean;
+	trigger: AlertTrigger;
+	/** Wiki or review-session fact; keep this visible until in-game evidence replaces it. */
 	unverified?: boolean;
 }
 
@@ -48,6 +70,7 @@ export interface EncounterDefinition {
 	dailyClosedPathRotation: Path[];
 	specials: SpecialDefinition[];
 	chatPatterns: ChatPatternDefinition[];
+	alerts: AlertDefinition[];
 	estimation: {
 		nearZeroHp: number;
 		reboundHp: number;

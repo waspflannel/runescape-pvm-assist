@@ -29,6 +29,50 @@ export interface EnrageEvent {
 	enrage: number;
 }
 
+export interface ChatLineEvent {
+	type: "chatline";
+	raw: string;
+	matched: boolean;
+}
+
+export interface ChatMatchEvent {
+	type: "chatmatch";
+	patternId: string;
+	raw: string;
+	specialId?: string;
+}
+
+export interface DebuffEvent {
+	type: "debuff";
+	id: string;
+	active: boolean;
+	confidence: number;
+}
+
+export interface DetectorStatusEvent {
+	type: "detectorstatus";
+	detector: string;
+	status: string;
+	detail?: string;
+}
+
+export interface AlertEvent {
+	type: "alert";
+	alertId: string;
+	tier: "info" | "act";
+	windowText: string;
+	overlayText: string;
+	audioClip: string;
+	occurredAt: number;
+}
+
+export interface DemoAssertionEvent {
+	type: "demoassertion";
+	name: string;
+	passed: boolean;
+	detail: string;
+}
+
 export interface FightStateEvent {
 	type: "fightstate";
 	state: FightState;
@@ -47,6 +91,12 @@ export type DetectionEvent =
 	| TargetLostEvent
 	| BossTimerEvent
 	| EnrageEvent
+	| ChatLineEvent
+	| ChatMatchEvent
+	| DebuffEvent
+	| DetectorStatusEvent
+	| AlertEvent
+	| DemoAssertionEvent
 	| FightStateEvent
 	| OverlayBannerEvent;
 export type DetectionEventType = DetectionEvent["type"];

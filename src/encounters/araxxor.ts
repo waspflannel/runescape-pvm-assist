@@ -35,7 +35,74 @@ export const araxxorEncounter: EncounterDefinition = {
 		{ id: "prayer-pressure", phases: [4], responseText: "Use the matching deflect prayer", unverified: true }
 	],
 	chatPatterns: [
-		{ id: "darkness-message", match: "plunges the area into temporary darkness", unverified: true }
+		{ id: "darkness-message", match: "plunges the area into temporary darkness", path: "darkness", specialId: "darkness", unverified: true }
+	],
+	alerts: [
+		{
+			id: "darkness",
+			tier: "act",
+			windowText: "Follow the light.",
+			overlayText: "FOLLOW THE LIGHT",
+			audioClip: "darkness",
+			cooldownMs: 6000,
+			enabledDefault: true,
+			trigger: { type: "chatmatch", patternId: "darkness-message" },
+			unverified: true
+		},
+		{
+			id: "cocoon",
+			tier: "act",
+			windowText: "Spam click!",
+			overlayText: "SPAM CLICK",
+			audioClip: "cocoon",
+			cooldownMs: 5000,
+			enabledDefault: true,
+			trigger: { type: "debuff", debuffId: "cocoon-stun", active: true },
+			unverified: true
+		},
+		{
+			id: "poison",
+			tier: "info",
+			windowText: "Poison active.",
+			overlayText: "POISON",
+			audioClip: "alert",
+			cooldownMs: 8000,
+			enabledDefault: true,
+			trigger: { type: "debuff", debuffId: "poison", active: true },
+			unverified: true
+		},
+		{
+			id: "phase-change",
+			tier: "info",
+			windowText: "Phase {phase}.",
+			overlayText: "PHASE {phase}",
+			audioClip: "phase",
+			cooldownMs: 1000,
+			enabledDefault: true,
+			trigger: { type: "state", condition: "phase-change" }
+		},
+		{
+			id: "threshold-50",
+			tier: "act",
+			windowText: "Rage ramp begins.",
+			overlayText: "RAGE RAMP BEGINS",
+			audioClip: "threshold-50",
+			cooldownMs: 10000,
+			enabledDefault: true,
+			trigger: { type: "state", condition: "threshold", boss: "araxxi", thresholdHp: 50000 },
+			unverified: true
+		},
+		{
+			id: "threshold-25",
+			tier: "act",
+			windowText: "Rage spike — finish fast.",
+			overlayText: "FINISH FAST",
+			audioClip: "threshold-25",
+			cooldownMs: 10000,
+			enabledDefault: true,
+			trigger: { type: "state", condition: "threshold", boss: "araxxi", thresholdHp: 25000 },
+			unverified: true
+		}
 	],
 	estimation: {
 		nearZeroHp: 1000,
