@@ -1,14 +1,63 @@
+import type { PhaseNumber } from "../encounters/types";
+import type { FightState } from "./state/types";
+
 export interface CaptureHealthEvent {
 	type: "capturehealth";
 	fps: number;
 	lastFrameMs: number;
 }
 
-export type DetectionEvent = CaptureHealthEvent;
+export interface TargetEvent {
+	type: "target";
+	name: string;
+	hp: number;
+}
+
+export interface TargetLostEvent {
+	type: "targetlost";
+}
+
+export interface BossTimerEvent {
+	type: "bosstimer";
+	running: boolean;
+	seconds: number;
+}
+
+export interface EnrageEvent {
+	type: "enrage";
+	phase: PhaseNumber;
+	enrage: number;
+}
+
+export interface FightStateEvent {
+	type: "fightstate";
+	state: FightState;
+}
+
+export interface OverlayBannerEvent {
+	type: "overlaybanner";
+	text: string;
+	color: number;
+	durationMs: number;
+}
+
+export type DetectionEvent =
+	| CaptureHealthEvent
+	| TargetEvent
+	| TargetLostEvent
+	| BossTimerEvent
+	| EnrageEvent
+	| FightStateEvent
+	| OverlayBannerEvent;
 export type DetectionEventType = DetectionEvent["type"];
 type EventListener = (event: DetectionEvent) => void;
 
 const listeners = new Set<EventListener>();
+
+export function onAny(listener: EventListener): () => void {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+}
 
 export function emit<E extends DetectionEvent>(event: E): void {
 	for (const listener of [...listeners]) {
@@ -29,6 +78,5 @@ export function on<K extends DetectionEventType>(
 			listener(event as Extract<DetectionEvent, { type: K }>);
 		}
 	};
-	listeners.add(wrapped);
-	return () => listeners.delete(wrapped);
+	return onAny(wrapped);
 }

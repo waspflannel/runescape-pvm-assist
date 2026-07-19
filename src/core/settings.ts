@@ -1,5 +1,12 @@
 export type ClosedPath = "minions" | "acid" | "darkness" | null;
 
+export interface RegionSetting {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
 export interface Settings {
 	schemaVersion: number;
 	captureIntervalMs: number;
@@ -8,6 +15,9 @@ export interface Settings {
 	expertMode: boolean;
 	closedPath: ClosedPath;
 	calibrationEnabled: boolean;
+	regions: {
+		enrage: RegionSetting | null;
+	};
 }
 
 export type SettingsListener = (settings: Settings) => void;
@@ -22,7 +32,8 @@ export const defaultSettings: Settings = {
 	alertsEnabled: true,
 	expertMode: false,
 	closedPath: null,
-	calibrationEnabled: false
+	calibrationEnabled: false,
+	regions: { enrage: null }
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -36,11 +47,29 @@ function numberOrDefault(value: unknown, fallback: number, min: number, max: num
 	return Math.min(max, Math.max(min, value));
 }
 
+function readRegion(value: unknown): RegionSetting | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const x = value.x;
+	const y = value.y;
+	const w = value.w;
+	const h = value.h;
+	if (![x, y, w, h].every((part) => typeof part === "number" && Number.isFinite(part))) {
+		return null;
+	}
+	if ((w as number) <= 0 || (h as number) <= 0) {
+		return null;
+	}
+	return { x: x as number, y: y as number, w: w as number, h: h as number };
+}
+
 function normalize(value: unknown): Settings {
 	const raw = isRecord(value) ? value : {};
 	const closedPath = raw.closedPath === "minions" || raw.closedPath === "acid" || raw.closedPath === "darkness"
 		? raw.closedPath
 		: null;
+	const rawRegions = isRecord(raw.regions) ? raw.regions : {};
 
 	return {
 		schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -49,7 +78,10 @@ function normalize(value: unknown): Settings {
 		alertsEnabled: typeof raw.alertsEnabled === "boolean" ? raw.alertsEnabled : defaultSettings.alertsEnabled,
 		expertMode: typeof raw.expertMode === "boolean" ? raw.expertMode : defaultSettings.expertMode,
 		closedPath,
-		calibrationEnabled: typeof raw.calibrationEnabled === "boolean" ? raw.calibrationEnabled : defaultSettings.calibrationEnabled
+		calibrationEnabled: typeof raw.calibrationEnabled === "boolean" ? raw.calibrationEnabled : defaultSettings.calibrationEnabled,
+		regions: {
+			enrage: readRegion(rawRegions.enrage)
+		}
 	};
 }
 

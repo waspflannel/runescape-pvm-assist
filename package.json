@@ -5,7 +5,8 @@
   "description": "Alt1 PvM assist overlay for the RS3 Araxxor fight — phase/enrage HUD, mechanic callouts, special-attack forecasting.",
   "scripts": {
     "build": "webpack",
-    "watch": "webpack --watch"
+    "watch": "webpack --watch",
+    "test": "node --experimental-transform-types tests/enrage-parser.test.mts"
   },
   "dependencies": {
     "alt1": "^0.0.1"
