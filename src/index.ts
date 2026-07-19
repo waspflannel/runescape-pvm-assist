@@ -2,13 +2,14 @@ import "./style.css";
 import * as a1lib from "alt1/base";
 import { CaptureLoop } from "./core/capture";
 import { getEnvironmentSnapshot, initializeEnvironmentEvents } from "./core/env";
-import { on as onEvent } from "./core/events";
 import { CalibrationController } from "./core/calibration";
-import { banner, overlayColors } from "./core/overlay";
 import { TargetDetector } from "./core/detectors/target";
 import { BossTimerDetector } from "./core/detectors/bosstimer";
 import { EnrageDetector } from "./core/detectors/enrage";
+import { ChatDetector } from "./core/detectors/chat";
+import { DebuffDetector } from "./core/detectors/buffs";
 import { FightStateMachine } from "./core/state/machine";
+import { AlertEngine } from "./core/alerts/engine";
 import { araxxorEncounter } from "./encounters/araxxor";
 import { settings } from "./core/settings";
 import { createDemoDriver } from "./demo";
@@ -29,6 +30,8 @@ function boot(): void {
 	const targetDetector = new TargetDetector();
 	const bossTimerDetector = new BossTimerDetector();
 	const enrageDetector = new EnrageDetector();
+	const chatDetector = new ChatDetector(araxxorEncounter);
+	const debuffDetector = new DebuffDetector();
 	const capture = new CaptureLoop({
 		getEnvironment: getEnvironmentSnapshot,
 		getSettings: settings.get.bind(settings)
@@ -36,28 +39,15 @@ function boot(): void {
 	capture.register(targetDetector);
 	capture.register(bossTimerDetector);
 	capture.register(enrageDetector);
-	const calibration = new CalibrationController(targetDetector, bossTimerDetector, enrageDetector, capture);
+	capture.register(chatDetector);
+	capture.register(debuffDetector);
+	const calibration = new CalibrationController(targetDetector, bossTimerDetector, enrageDetector, capture, debuffDetector);
 	calibration.bind();
+	const alertEngine = new AlertEngine(araxxorEncounter, { clock: () => demoDriven ? demoClock : Date.now() });
+	alertEngine.connect();
 	machine.connect();
 	ui.connectPhase1(machine, araxxorEncounter);
 	ui.connectCapture(capture);
-
-	let previousState = machine.getState();
-	onEvent("fightstate", (event) => {
-		const nextState = event.state;
-		if (previousState.status === "active" && nextState.status === "active") {
-			if (nextState.phase !== previousState.phase) {
-				const phase = araxxorEncounter.phases.find((definition) => definition.id === nextState.phase);
-				banner(phase?.displayName ?? "Phase update", overlayColors.phase, 1800);
-			}
-			for (const threshold of araxxorEncounter.thresholds) {
-				if (nextState.boss === threshold.boss && nextState.bossHp !== null && previousState.bossHp !== null && previousState.boss === threshold.boss && previousState.bossHp > threshold.hp && nextState.bossHp <= threshold.hp) {
-					banner(threshold.message, overlayColors.danger, 2400);
-				}
-			}
-		}
-		previousState = nextState;
-	});
 
 	if (a1lib.hasAlt1) {
 		a1lib.identifyApp("./appconfig.json");
@@ -77,6 +67,8 @@ function boot(): void {
 	ui.connectDemo(demo);
 	if (demoQuery === "1") {
 		demo.startFullKill();
+	} else if (demoQuery === "mechanics") {
+		demo.startMechanicsKill();
 	} else if (demoQuery === "health") {
 		demo.startHealth();
 	} else if (demoQuery === "abandoned") {

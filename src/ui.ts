@@ -1,5 +1,5 @@
 import * as a1lib from "alt1/base";
-import { on as onEvent, type CaptureHealthEvent } from "./core/events";
+import { on as onEvent, type AlertEvent, type CaptureHealthEvent, type DemoAssertionEvent } from "./core/events";
 import {
 	getAlt1Api,
 	subscribeEnvironment,
@@ -35,6 +35,14 @@ function addAlert(message: string): void {
 	while (list.children.length > 6) {
 		list.lastElementChild?.remove();
 	}
+}
+
+function renderAlert(event: AlertEvent): void {
+	addAlert(`${event.tier === "act" ? "ACT" : "INFO"} · ${event.windowText}`);
+}
+
+function renderDemoAssertion(event: DemoAssertionEvent): void {
+	addAlert(`${event.passed ? "PASS" : "FAIL"} · ${event.name} · ${event.detail}`);
 }
 
 function renderEnvironment(report: EnvironmentReport): void {
@@ -265,6 +273,7 @@ export function bindUi(store: SettingsStore = settings): UiController {
 			const mode = getElement<HTMLSelectElement>("demo-environment");
 			const start = getElement<HTMLButtonElement>("demo-start");
 			const abandoned = getElement<HTMLButtonElement>("demo-abandoned");
+			const mechanics = getElement<HTMLButtonElement>("demo-mechanics");
 			if (!a1lib.hasAlt1) {
 				controls.hidden = false;
 			}
@@ -277,6 +286,10 @@ export function bindUi(store: SettingsStore = settings): UiController {
 				driver.startAbandoned();
 				addAlert("Abandoned demo started: target loss will reset the state machine.");
 			});
+			mechanics.addEventListener("click", () => {
+				driver.startMechanicsKill();
+				addAlert("Mechanics demo started: chat, debuff, cooldown, audio, and idle-suppression checks are running.");
+			});
 		},
 		connectPhase1(machine: FightStateMachine, encounter: EncounterDefinition): void {
 			let current = machine.getState();
@@ -286,6 +299,8 @@ export function bindUi(store: SettingsStore = settings): UiController {
 				renderHud(current, encounter);
 			});
 			onEvent("overlaybanner", (event) => renderOverlayPreview(event.text));
+			onEvent("alert", renderAlert);
+			onEvent("demoassertion", renderDemoAssertion);
 			store.subscribe(() => renderHud(current, encounter));
 			window.setInterval(() => renderHud(current, encounter), 250);
 		}

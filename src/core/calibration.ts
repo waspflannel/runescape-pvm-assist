@@ -6,6 +6,7 @@ import type { CaptureLoop, DetectorStatus } from "./capture";
 import type { TargetDetector } from "./detectors/target";
 import type { BossTimerDetector } from "./detectors/bosstimer";
 import type { EnrageDetector } from "./detectors/enrage";
+import type { DebuffDetector } from "./detectors/buffs";
 
 interface CalibrationCapture {
 	createdAt: number;
@@ -44,7 +45,8 @@ export class CalibrationController {
 		private readonly targetDetector: TargetDetector,
 		private readonly bossTimerDetector: BossTimerDetector,
 		private readonly enrageDetector: EnrageDetector,
-		private readonly captureLoop: CaptureLoop
+		private readonly captureLoop: CaptureLoop,
+		private readonly debuffDetector?: DebuffDetector
 	) {
 		this.appendLog({ kind: "calibration", status: "ready", at: Date.now() });
 	}
@@ -53,6 +55,7 @@ export class CalibrationController {
 		getElement<HTMLButtonElement>("capture-full").addEventListener("click", () => this.captureFull());
 		getElement<HTMLButtonElement>("capture-target").addEventListener("click", () => this.captureTarget());
 		getElement<HTMLButtonElement>("capture-manual").addEventListener("click", () => this.captureManual());
+		getElement<HTMLButtonElement>("capture-debuff-icons").addEventListener("click", () => this.captureDebuffIcons());
 		getElement<HTMLButtonElement>("use-as-enrage").addEventListener("click", () => this.useCurrentAsEnrage());
 		getElement<HTMLButtonElement>("copy-detector-log").addEventListener("click", () => void this.copyLog());
 		getElement<HTMLButtonElement>("download-detector-log").addEventListener("click", () => this.downloadLog());
@@ -156,6 +159,31 @@ export class CalibrationController {
 		settings.set("regions", { enrage: this.current.region });
 		this.setMessage("Latest capture is now the enrage OCR region.");
 		this.appendLog({ kind: "region", at: Date.now(), region: this.current.region, name: "enrage" });
+	}
+
+	private captureDebuffIcons(): void {
+		const slots = this.debuffDetector?.getCapturedSlots() ?? [];
+		const output = getElement<HTMLElement>("debuff-icon-captures");
+		output.replaceChildren();
+		if (slots.length === 0) {
+			this.setMessage("No debuff bar slots are available yet; link the client and wait for a read.");
+			return;
+		}
+		for (const slot of slots) {
+			const canvas = document.createElement("canvas");
+			canvas.width = slot.image.width;
+			canvas.height = slot.image.height;
+			canvas.getContext("2d")?.putImageData(slot.image, 0, 0);
+			canvas.className = "debuff-icon-preview";
+			const link = document.createElement("a");
+			link.className = "download-link debuff-icon-link";
+			link.textContent = `Save slot ${slot.index + 1}`;
+			link.download = `debuff-slot-${slot.index + 1}.data.png`;
+			link.href = canvas.toDataURL("image/png");
+			output.append(canvas, link);
+		}
+		this.setMessage(`${slots.length} current debuff slot${slots.length === 1 ? "" : "s"} ready to save.`);
+		this.appendLog({ kind: "debuff-icon-capture", at: Date.now(), slots: slots.length });
 	}
 
 	private canCapture(): boolean {

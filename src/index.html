@@ -85,7 +85,7 @@
 						<span class="setting-control"><input id="capture-interval" type="number" min="100" max="2000" step="50" /> <span>ms</span></span>
 					</label>
 					<label class="setting-row" for="master-volume">
-						<span><strong>Master volume</strong><small>Audio is wired in a later phase.</small></span>
+						<span><strong>Master volume</strong><small>Act-tier callouts use WebAudio until clips are recorded.</small></span>
 						<span class="setting-control"><input id="master-volume" type="range" min="0" max="1" step="0.05" /> <output id="volume-value">70%</output></span>
 					</label>
 					<label class="setting-row setting-toggle" for="alerts-enabled">
@@ -93,7 +93,7 @@
 						<input id="alerts-enabled" type="checkbox" />
 					</label>
 					<label class="setting-row setting-toggle" for="expert-mode">
-						<span><strong>Expert mode</strong><small>Reserved for concise callouts.</small></span>
+						<span><strong>Expert mode</strong><small>Filter the alert log to act-now callouts.</small></span>
 						<input id="expert-mode" type="checkbox" />
 					</label>
 					<label class="setting-row" for="closed-path">
@@ -106,7 +106,7 @@
 						</select>
 					</label>
 					<label class="setting-row setting-toggle" for="calibration-enabled">
-						<span><strong>Calibration mode</strong><small>Panel reserved for Phase 1 instrumentation.</small></span>
+						<span><strong>Calibration mode</strong><small>Collect pixels, reader diagnostics, and debuff icons.</small></span>
 						<input id="calibration-enabled" type="checkbox" />
 					</label>
 				</div>
@@ -135,6 +135,11 @@
 				<div class="calibration-actions">
 					<a id="calibration-download" class="download-link" hidden download="calibration.png">Download PNG</a>
 					<button id="use-as-enrage" type="button" disabled>Use as enrage region</button>
+				</div>
+				<div class="debuff-capture-panel">
+					<p class="placeholder-text">Debuff icons are not bundled until an owner capture identifies the exact sprites. Capture the current debuff bar slots here, then commit the selected `.data.png` asset.</p>
+					<button id="capture-debuff-icons" type="button">Capture debuff slots</button>
+					<div id="debuff-icon-captures" class="debuff-icon-captures"></div>
 				</div>
 				<div class="log-heading"><span>Detector log</span><span id="calibration-capture-count">0 / 20 captures</span></div>
 				<pre id="detector-log" class="detector-log">{ "kind": "calibration", "status": "ready" }</pre>
@@ -165,6 +170,7 @@
 					<div class="demo-buttons">
 						<button id="demo-start" type="button">Run full-kill demo</button>
 						<button id="demo-abandoned" type="button">Run abandoned demo</button>
+						<button id="demo-mechanics" type="button">Run mechanics demo</button>
 					</div>
 				</div>
 				<div id="overlay-preview" class="overlay-preview" hidden aria-live="polite"></div>

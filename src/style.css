@@ -127,6 +127,10 @@ select, input[type="number"] { padding: 5px 6px; }
 .download-link { color: var(--teal); font-size: 10px; }
 .log-heading { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; color: var(--muted); font-size: 10px; }
 .detector-log { max-height: 160px; overflow: auto; margin: 5px 0 0; padding: 7px; border: 1px solid var(--line); border-radius: 4px; color: #b4c1cd; background: #0b0f14; font: 10px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
+.debuff-capture-panel { display: grid; gap: 7px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
+.debuff-icon-captures { display: flex; flex-wrap: wrap; align-items: end; gap: 7px; }
+.debuff-icon-preview { width: 27px; height: 27px; border: 1px solid var(--line); image-rendering: pixelated; }
+.debuff-icon-link { align-self: end; }
 
 .app-footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; padding: 0 2px; color: var(--muted); font-size: 10px; }
 .app-footer span:last-child { color: var(--teal); text-align: right; }

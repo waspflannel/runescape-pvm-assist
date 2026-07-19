@@ -1,4 +1,4 @@
-import { emit, type DetectionEvent } from "../core/events";
+import { emit, on as onEvent, type DetectionEvent } from "../core/events";
 import { setEnvironmentOverride, type EnvironmentSnapshot } from "../core/env";
 import { araxxorEncounter } from "../encounters/araxxor";
 
@@ -80,12 +80,32 @@ export function createAbandonedKillScript(): DemoScript {
 	];
 }
 
+export function createMechanicsKillScript(): DemoScript {
+	const events = createFullKillScript().filter((entry) => !(entry.event.type === "target" && entry.event.hp === 0));
+	const finalBoss = araxxorEncounter.bosses[1].name;
+	const mechanics: DemoScriptEntry[] = [
+		{ atMs: 0, event: { type: "chatmatch", patternId: "darkness-message", raw: "pre-fight noise" } },
+		{ atMs: 0, event: { type: "debuff", id: "cocoon-stun", active: true, confidence: 0.99 } },
+		...events,
+		{ atMs: 4700, event: { type: "chatmatch", patternId: "darkness-message", raw: "Araxxor plunges the area into temporary darkness!", specialId: "darkness" } },
+		{ atMs: 5200, event: { type: "debuff", id: "cocoon-stun", active: true, confidence: 0.97 } },
+		{ atMs: 5600, event: { type: "debuff", id: "cocoon-stun", active: false, confidence: 0.96 } },
+		{ atMs: 6000, event: { type: "debuff", id: "poison", active: true, confidence: 0.94 } },
+		{ atMs: 6200, event: { type: "debuff", id: "poison", active: false, confidence: 0.95 } },
+		{ atMs: 10200, event: { type: "debuff", id: "cocoon-stun", active: true, confidence: 0.98 } },
+		{ atMs: 11200, event: { type: "debuff", id: "cocoon-stun", active: true, confidence: 0.98 } },
+		{ atMs: 12000, event: { type: "target", name: finalBoss, hp: 0 } }
+	];
+	return mechanics.sort((left, right) => left.atMs - right.atMs);
+}
+
 export interface DemoDriverOptions {
 	setTime?: (atMs: number) => void;
 }
 
 export class DemoDriver {
 	private timers: ReturnType<typeof setTimeout>[] = [];
+	private demoCleanup: (() => void) | null = null;
 
 	constructor(private readonly options: DemoDriverOptions = {}) {}
 
@@ -116,7 +136,37 @@ export class DemoDriver {
 		this.start(createAbandonedKillScript());
 	}
 
+	startMechanicsKill(): void {
+		this.start(createMechanicsKillScript());
+		let fightStarted = false;
+		let idleAlerts = 0;
+		const alertCounts = new Map<string, number>();
+		const unsubscribe = onEvent("fightstate", (event) => {
+			fightStarted ||= event.state.status === "active";
+		});
+		const unsubscribeAlerts = onEvent("alert", (event) => {
+			if (!fightStarted) {
+				idleAlerts += 1;
+			}
+			alertCounts.set(event.alertId, (alertCounts.get(event.alertId) ?? 0) + 1);
+		});
+		this.demoCleanup = () => {
+			unsubscribe();
+			unsubscribeAlerts();
+			this.demoCleanup = null;
+		};
+		const finish = setTimeout(() => {
+			emit({ type: "demoassertion", name: "idle suppression", passed: idleAlerts === 0, detail: `${idleAlerts} alert(s) emitted before fight start` });
+			emit({ type: "demoassertion", name: "darkness alert", passed: alertCounts.get("darkness") === 1, detail: `${alertCounts.get("darkness") ?? 0} dispatches` });
+			emit({ type: "demoassertion", name: "cocoon cooldown", passed: alertCounts.get("cocoon") === 2, detail: `${alertCounts.get("cocoon") ?? 0} dispatches from three trigger attempts` });
+			emit({ type: "demoassertion", name: "poison info alert", passed: alertCounts.get("poison") === 1, detail: `${alertCounts.get("poison") ?? 0} dispatches` });
+			this.demoCleanup?.();
+		}, 12400);
+		this.timers.push(finish);
+	}
+
 	stop(): void {
+		this.demoCleanup?.();
 		for (const timer of this.timers) {
 			clearTimeout(timer);
 		}
