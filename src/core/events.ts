@@ -1,5 +1,6 @@
 import type { PhaseNumber, SpecialForm } from "../encounters/types";
 import type { FightState } from "./state/types";
+import type { ExperimentalFixtureFrame } from "./experimental";
 
 export interface CaptureHealthEvent {
 	type: "capturehealth";
@@ -89,6 +90,31 @@ export interface ForecastEvent {
 	at: number;
 }
 
+export interface ExperimentalEvent {
+	type: "experimental";
+	experimental: true;
+	featureId: string;
+	label: string;
+	state: "detected" | "cleared" | "disabled";
+	quality: number;
+	detail: string;
+	specialId?: string;
+	at: number;
+}
+
+export interface ExperimentalBudgetEvent {
+	type: "experimentalbudget";
+	totalMs: number;
+	budgetMs: number;
+	features: Array<{ id: string; costMs: number; everyNFrames: number; suspended: boolean }>;
+}
+
+export interface ExperimentalFixtureEvent {
+	type: "experimentalfixture";
+	frame: ExperimentalFixtureFrame;
+	at: number;
+}
+
 export interface DetectorStatusEvent {
 	type: "detectorstatus";
 	detector: string;
@@ -104,6 +130,7 @@ export interface AlertEvent {
 	overlayText: string;
 	audioClip: string;
 	occurredAt: number;
+	experimental?: boolean;
 }
 
 export interface DemoAssertionEvent {
@@ -138,6 +165,9 @@ export type DetectionEvent =
 	| ResyncEvent
 	| FormSelectEvent
 	| ForecastEvent
+	| ExperimentalEvent
+	| ExperimentalBudgetEvent
+	| ExperimentalFixtureEvent
 	| DetectorStatusEvent
 	| AlertEvent
 	| DemoAssertionEvent

@@ -49,6 +49,7 @@ export type AlertTrigger =
 	| { type: "chatmatch"; patternId: string }
 	| { type: "debuff"; debuffId: string; active?: boolean }
 	| { type: "forecast"; specialId: string; thresholdAutos: number }
+	| { type: "experimental"; featureId: string; state: "detected" | "cleared" | "disabled"; specialId?: string }
 	| { type: "state"; condition: "phase-change" | "threshold"; thresholdHp?: number; boss?: BossId };
 
 export interface AlertDefinition {
@@ -60,6 +61,7 @@ export interface AlertDefinition {
 	cooldownMs: number;
 	enabledDefault: boolean;
 	trigger: AlertTrigger;
+	experimental?: boolean;
 	/** Wiki or review-session fact; keep this visible until in-game evidence replaces it. */
 	unverified?: boolean;
 }

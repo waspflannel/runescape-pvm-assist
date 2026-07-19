@@ -1,5 +1,5 @@
 import { banner, overlayColors } from "../overlay";
-import { emit, on as onEvent, type AlertEvent, type ChatMatchEvent, type DebuffEvent, type ForecastEvent } from "../events";
+import { emit, on as onEvent, type AlertEvent, type ChatMatchEvent, type DebuffEvent, type ExperimentalEvent, type ForecastEvent } from "../events";
 import { settings } from "../settings";
 import type { EncounterDefinition, AlertDefinition } from "../../encounters/types";
 import type { FightState, ActiveFightState } from "../state/types";
@@ -28,7 +28,8 @@ export class AlertEngine {
 			onEvent("fightstate", (event) => this.consumeState(event.state)),
 			onEvent("chatmatch", (event) => this.consumeChat(event)),
 			onEvent("debuff", (event) => this.consumeDebuff(event)),
-			onEvent("forecast", (event) => this.consumeForecast(event))
+			onEvent("forecast", (event) => this.consumeForecast(event)),
+			onEvent("experimental", (event) => this.consumeExperimental(event))
 		];
 	}
 
@@ -111,6 +112,18 @@ export class AlertEngine {
 		}
 	}
 
+	private consumeExperimental(event: ExperimentalEvent): void {
+		if (this.state.status !== "active") {
+			return;
+		}
+		for (const alert of this.encounter.alerts) {
+			const trigger = alert.trigger;
+			if (trigger.type === "experimental" && trigger.featureId === event.featureId && trigger.state === event.state && (!trigger.specialId || trigger.specialId === event.specialId)) {
+				this.dispatch(alert, event.at);
+			}
+		}
+	}
+
 	private dispatchStateAlerts(condition: "phase-change", state: ActiveFightState, at: number): void {
 		for (const alert of this.encounter.alerts) {
 			if (alert.trigger.type === "state" && alert.trigger.condition === condition) {
@@ -143,7 +156,8 @@ export class AlertEngine {
 			windowText,
 			overlayText,
 			audioClip: definition.audioClip,
-			occurredAt: at
+			occurredAt: at,
+			experimental: definition.experimental
 		};
 		emit(event);
 		if (definition.tier === "act") {

@@ -18,6 +18,7 @@ export interface Settings {
 	closedPath: ClosedPath;
 	calibrationEnabled: boolean;
 	alertToggles: Record<string, boolean>;
+	experimentalToggles: Record<string, boolean>;
 	form: SpecialForm | null;
 	regions: {
 		enrage: RegionSetting | null;
@@ -38,6 +39,7 @@ export const defaultSettings: Settings = {
 	closedPath: null,
 	calibrationEnabled: false,
 	alertToggles: {},
+	experimentalToggles: {},
 	form: null,
 	regions: { enrage: null }
 };
@@ -97,6 +99,7 @@ function normalize(value: unknown): Settings {
 		closedPath,
 		calibrationEnabled: typeof raw.calibrationEnabled === "boolean" ? raw.calibrationEnabled : defaultSettings.calibrationEnabled,
 		alertToggles: readAlertToggles(raw.alertToggles),
+		experimentalToggles: readAlertToggles(raw.experimentalToggles),
 		form: readForm(raw.form),
 		regions: {
 			enrage: readRegion(rawRegions.enrage)

@@ -124,6 +124,102 @@ export const araxxorEncounter: EncounterDefinition = {
 			enabledDefault: false,
 			trigger: { type: "forecast", specialId: "cocoon", thresholdAutos: 1 },
 			unverified: true
+		},
+		{
+			id: "web-shield-stop",
+			tier: "act",
+			windowText: "Stop attacking.",
+			overlayText: "STOP ATTACKING",
+			audioClip: "alert",
+			cooldownMs: 5000,
+			enabledDefault: false,
+			experimental: true,
+			trigger: { type: "experimental", featureId: "web-shield", state: "detected" },
+			unverified: true
+		},
+		{
+			id: "web-shield-clear",
+			tier: "info",
+			windowText: "Shield down.",
+			overlayText: "SHIELD DOWN",
+			audioClip: "alert",
+			cooldownMs: 2500,
+			enabledDefault: false,
+			experimental: true,
+			trigger: { type: "experimental", featureId: "web-shield", state: "cleared" },
+			unverified: true
+		},
+		{
+			id: "web-shield-disabled",
+			tier: "info",
+			windowText: "Web-shield detection disabled: confidence is too low.",
+			overlayText: "EXPERIMENTAL DISABLED",
+			audioClip: "alert",
+			cooldownMs: 10000,
+			enabledDefault: true,
+			experimental: true,
+			trigger: { type: "experimental", featureId: "web-shield", state: "disabled" },
+			unverified: true
+		},
+		{
+			id: "acidic-spider-surge",
+			tier: "act",
+			windowText: "Acidic spider: surge away or kill it.",
+			overlayText: "SURGE AWAY",
+			audioClip: "alert",
+			cooldownMs: 5000,
+			enabledDefault: false,
+			experimental: true,
+			trigger: { type: "experimental", featureId: "acidic-spider", state: "detected" },
+			unverified: true
+		},
+		{
+			id: "acidic-spider-disabled",
+			tier: "info",
+			windowText: "Acidic-spider detection disabled: confidence is too low.",
+			overlayText: "EXPERIMENTAL DISABLED",
+			audioClip: "alert",
+			cooldownMs: 10000,
+			enabledDefault: true,
+			experimental: true,
+			trigger: { type: "experimental", featureId: "acidic-spider", state: "disabled" },
+			unverified: true
+		},
+		{
+			id: "prayer-mage",
+			tier: "act",
+			windowText: "Pray magic.",
+			overlayText: "PRAY MAGE",
+			audioClip: "alert",
+			cooldownMs: 2500,
+			enabledDefault: false,
+			experimental: true,
+			trigger: { type: "experimental", featureId: "prayer-spike", state: "detected", specialId: "prayer-mage" },
+			unverified: true
+		},
+		{
+			id: "prayer-range",
+			tier: "act",
+			windowText: "Pray ranged.",
+			overlayText: "PRAY RANGE",
+			audioClip: "alert",
+			cooldownMs: 2500,
+			enabledDefault: false,
+			experimental: true,
+			trigger: { type: "experimental", featureId: "prayer-spike", state: "detected", specialId: "prayer-range" },
+			unverified: true
+		},
+		{
+			id: "prayer-spike-disabled",
+			tier: "info",
+			windowText: "Prayer-spike detection disabled: confidence is too low.",
+			overlayText: "EXPERIMENTAL DISABLED",
+			audioClip: "alert",
+			cooldownMs: 10000,
+			enabledDefault: true,
+			experimental: true,
+			trigger: { type: "experimental", featureId: "prayer-spike", state: "disabled" },
+			unverified: true
 		}
 	],
 	forecaster: {
