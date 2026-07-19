@@ -1,5 +1,7 @@
 import { emit, on as onEvent, type DetectionEvent } from "../core/events";
 import { setEnvironmentOverride, type EnvironmentSnapshot } from "../core/env";
+import { settings } from "../core/settings";
+import type { ExperimentalFixtureFrame } from "../core/experimental";
 import { araxxorEncounter } from "../encounters/araxxor";
 
 export interface DemoScriptEntry {
@@ -113,6 +115,39 @@ export function createForecastKillScript(): DemoScript {
 	return [...forecastEvents, ...healthEvents(22000)].sort((left, right) => left.atMs - right.atMs);
 }
 
+function experimentalFixture(atMs: number, restarted = false): ExperimentalFixtureFrame {
+	const lowConfidence = !restarted && atMs >= 1200 && atMs <= 2200;
+	return {
+		kind: "experimental-fixture",
+		webShieldPresent: restarted || (!lowConfidence && atMs <= 800),
+		webShieldQuality: lowConfidence ? 0.1 : 0.95,
+		acidSpiderPresent: !lowConfidence,
+		acidSpiderQuality: lowConfidence ? 0.1 : 0.9,
+		acidPercent: 64,
+		prayerKind: "mage",
+		prayerQuality: 0.95,
+		costMs: !restarted && atMs === 400 ? 3 : 0.1
+	};
+}
+
+export function createExperimentalScript(): DemoScript {
+	const firstBoss = araxxorEncounter.bosses[0].name;
+	const finalBoss = araxxorEncounter.bosses[1].name;
+	const events: DemoScriptEntry[] = [{ atMs: 0, event: { type: "target", name: firstBoss, hp: 100000 } }];
+	for (let atMs = 100; atMs <= 2400; atMs += 100) {
+		events.push({ atMs, event: { type: "experimentalfixture", frame: experimentalFixture(atMs), at: atMs } });
+	}
+	events.push(
+		{ atMs: 4000, event: { type: "target", name: finalBoss, hp: 0 } },
+		{ atMs: 5000, event: { type: "target", name: firstBoss, hp: 100000 } }
+	);
+	for (let atMs = 5100; atMs <= 5400; atMs += 100) {
+		events.push({ atMs, event: { type: "experimentalfixture", frame: experimentalFixture(atMs, true), at: atMs } });
+	}
+	events.push({ atMs: 6500, event: { type: "target", name: finalBoss, hp: 0 } });
+	return events;
+}
+
 export interface DemoDriverOptions {
 	setTime?: (atMs: number) => void;
 }
@@ -224,6 +259,57 @@ export class DemoDriver {
 			emit({ type: "demoassertion", name: "act pre-call blocked at guess", passed: actPreCallCount === 0, detail: `${actPreCallCount} act-tier forecast dispatches` });
 			this.demoCleanup?.();
 		}, 22400);
+		this.timers.push(finish);
+	}
+
+	startExperimental(): void {
+		const previousToggles = { ...settings.get().experimentalToggles };
+		this.start(createExperimentalScript());
+		settings.set("experimentalToggles", {
+			...previousToggles,
+			"web-shield": true,
+			"acidic-spider": true,
+			"acid-readout": true,
+			"prayer-spike": true
+		});
+		let sawWeb = false;
+		let sawAcid = false;
+		let sawPrayer = false;
+		let sawWebDisabled = false;
+		let sawBudgetDecimation = false;
+		let activeFightCount = 0;
+		let sawWebRearmed = false;
+		const unsubscribeState = onEvent("fightstate", (event) => {
+			if (event.state.status === "active") activeFightCount += 1;
+		});
+		const unsubscribeExperimental = onEvent("experimental", (event) => {
+			if (event.featureId === "web-shield" && event.state === "detected") {
+				sawWeb = true;
+				if (activeFightCount >= 2) sawWebRearmed = true;
+			}
+			if (event.featureId === "acidic-spider" && event.state === "detected") sawAcid = true;
+			if (event.featureId === "prayer-spike" && event.specialId === "prayer-mage") sawPrayer = true;
+			if (event.featureId === "web-shield" && event.state === "disabled") sawWebDisabled = true;
+		});
+		const unsubscribeBudget = onEvent("experimentalbudget", (event) => {
+			if (event.features.some((feature) => feature.everyNFrames > 4)) sawBudgetDecimation = true;
+		});
+		this.demoCleanup = () => {
+			unsubscribeState();
+			unsubscribeExperimental();
+			unsubscribeBudget();
+			settings.set("experimentalToggles", previousToggles);
+			this.demoCleanup = null;
+		};
+		const finish = setTimeout(() => {
+			emit({ type: "demoassertion", name: "web-shield fixture", passed: sawWeb, detail: sawWeb ? "template fixture verdict detected" : "no detected verdict" });
+			emit({ type: "demoassertion", name: "acidic-spider fixture", passed: sawAcid, detail: sawAcid ? "color fixture verdict detected" : "no detected verdict" });
+			emit({ type: "demoassertion", name: "prayer-spike fixture", passed: sawPrayer, detail: sawPrayer ? "mage projectile classified" : "no classified projectile" });
+			emit({ type: "demoassertion", name: "confidence self-disable", passed: sawWebDisabled, detail: sawWebDisabled ? "low-confidence web detector suspended" : "detector did not suspend" });
+			emit({ type: "demoassertion", name: "frame-budget decimation", passed: sawBudgetDecimation, detail: sawBudgetDecimation ? "cadence increased after budget breach" : "no cadence increase observed" });
+			emit({ type: "demoassertion", name: "next-fight re-arm", passed: activeFightCount >= 2 && sawWebRearmed, detail: `${activeFightCount} active fight starts; ${sawWebRearmed ? "web detector fired again" : "no second-fight verdict"}` });
+			this.demoCleanup?.();
+		}, 6800);
 		this.timers.push(finish);
 	}
 

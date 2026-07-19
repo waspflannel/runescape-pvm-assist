@@ -11,6 +11,9 @@ import { ChatDetector } from "./core/detectors/chat";
 import { DebuffDetector } from "./core/detectors/buffs";
 import { FightStateMachine } from "./core/state/machine";
 import { Forecaster } from "./core/state/forecaster";
+import { ExperimentalFramework } from "./core/experimental";
+import { createExperimentalFeatures } from "./core/experimental-detectors";
+import { ExperimentalCaptureDetector } from "./core/experimental-capture";
 import { AlertEngine } from "./core/alerts/engine";
 import { araxxorEncounter } from "./encounters/araxxor";
 import { settings } from "./core/settings";
@@ -34,6 +37,13 @@ function boot(): void {
 	const enrageDetector = new EnrageDetector();
 	const chatDetector = new ChatDetector(araxxorEncounter);
 	const debuffDetector = new DebuffDetector();
+	const experimental = new ExperimentalFramework({
+		budgetMs: 2,
+		isEnabled: (featureId) => settings.get().experimentalToggles[featureId] === true
+	});
+	for (const feature of createExperimentalFeatures()) {
+		experimental.register(feature);
+	}
 	const capture = new CaptureLoop({
 		getEnvironment: getEnvironmentSnapshot,
 		getSettings: settings.get.bind(settings)
@@ -43,12 +53,29 @@ function boot(): void {
 	capture.register(enrageDetector);
 	capture.register(chatDetector);
 	capture.register(debuffDetector);
+	capture.register(new ExperimentalCaptureDetector(experimental));
 	const calibration = new CalibrationController(targetDetector, bossTimerDetector, enrageDetector, capture, debuffDetector);
 	calibration.bind();
 	const alertEngine = new AlertEngine(araxxorEncounter, { clock: () => demoDriven ? demoClock : Date.now() });
 	alertEngine.connect();
 	const forecaster = new Forecaster(araxxorEncounter);
 	const forecastClock = () => demoDriven ? demoClock : Date.now();
+	let experimentalFightActive = false;
+	onEvent("fightstate", (event) => {
+		const active = event.state.status === "active";
+		if (active && !experimentalFightActive) {
+			experimental.startFight();
+		}
+		if (!active && experimentalFightActive) {
+			experimental.endFight();
+		}
+		experimentalFightActive = active;
+	});
+	onEvent("experimentalfixture", (event) => {
+		for (const detection of experimental.runFrame(event.frame, event.at)) {
+			emit(detection);
+		}
+	});
 	const publishForecast = (forecast: ReturnType<Forecaster["consume"]>): void => {
 		if (forecast) {
 			emit(forecast);
@@ -106,6 +133,8 @@ function boot(): void {
 		demo.startMechanicsKill();
 	} else if (demoQuery === "forecast") {
 		demo.startForecastKill();
+	} else if (demoQuery === "experimental") {
+		demo.startExperimental();
 	} else if (demoQuery === "health") {
 		demo.startHealth();
 	} else if (demoQuery === "abandoned") {

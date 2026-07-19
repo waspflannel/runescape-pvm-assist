@@ -39,6 +39,10 @@ function addAlert(message: string): void {
 }
 
 function renderAlert(event: AlertEvent): void {
+	if (event.experimental) {
+		addAlert(`EXPERIMENTAL · ${event.tier === "act" ? "ACT" : "INFO"} · ${event.windowText}`);
+		return;
+	}
 	addAlert(`${event.tier === "act" ? "ACT" : "INFO"} · ${event.windowText}`);
 }
 
@@ -135,6 +139,12 @@ function renderSettings(store: SettingsStore): void {
 	const closedPath = getElement<HTMLSelectElement>("closed-path");
 	const manualForm = getElement<HTMLSelectElement>("manual-form");
 	const calibrationEnabled = getElement<HTMLInputElement>("calibration-enabled");
+	const experimentalControls = [
+		["web-shield", getElement<HTMLInputElement>("experimental-web-shield")],
+		["acidic-spider", getElement<HTMLInputElement>("experimental-acid-spider")],
+		["acid-readout", getElement<HTMLInputElement>("experimental-acid-readout")],
+		["prayer-spike", getElement<HTMLInputElement>("experimental-prayer")]
+	] as const;
 
 	store.subscribe((next) => {
 		captureInterval.value = String(next.captureIntervalMs);
@@ -144,7 +154,10 @@ function renderSettings(store: SettingsStore): void {
 		expertMode.checked = next.expertMode;
 		closedPath.value = next.closedPath ?? "";
 		manualForm.value = next.form ?? "";
-		calibrationEnabled.checked = next.calibrationEnabled;
+	calibrationEnabled.checked = next.calibrationEnabled;
+		for (const [id, control] of experimentalControls) {
+			control.checked = next.experimentalToggles[id] === true;
+		}
 		getElement<HTMLElement>("calibration").hidden = !next.calibrationEnabled;
 	});
 
@@ -155,6 +168,9 @@ function renderSettings(store: SettingsStore): void {
 	closedPath.addEventListener("change", () => store.set("closedPath", closedPath.value === "" ? null : closedPath.value as ClosedPath));
 	manualForm.addEventListener("change", () => store.set("form", manualForm.value === "" ? null : manualForm.value as SpecialForm));
 	calibrationEnabled.addEventListener("change", () => store.set("calibrationEnabled", calibrationEnabled.checked));
+	for (const [id, control] of experimentalControls) {
+		control.addEventListener("change", () => store.set("experimentalToggles", { ...store.get().experimentalToggles, [id]: control.checked }));
+	}
 }
 
 function bindOverlayTest(): void {
@@ -193,6 +209,12 @@ function bindOverlayTest(): void {
 
 function renderCaptureHealth(event: CaptureHealthEvent): void {
 	getElement<HTMLSpanElement>("capture-health").textContent = `Capture: ${event.fps.toFixed(1)} fps · ${event.lastFrameMs} ms last frame`;
+}
+
+function renderExperimentalBudget(event: Extract<import("./core/events").DetectionEvent, { type: "experimentalbudget" }>): void {
+	const active = event.features.length;
+	const decimated = event.features.filter((feature) => feature.everyNFrames > 1).length;
+	getElement<HTMLSpanElement>("experimental-health").textContent = `Experimental: ${event.totalMs.toFixed(2)} / ${event.budgetMs.toFixed(2)} ms · ${active} sampled${decimated > 0 ? ` · ${decimated} decimated` : ""}`;
 }
 
 function formatDuration(seconds: number): string {
@@ -302,6 +324,7 @@ export function bindUi(store: SettingsStore = settings): UiController {
 	renderSettings(store);
 	bindOverlayTest();
 	onEvent("capturehealth", renderCaptureHealth);
+	onEvent("experimentalbudget", renderExperimentalBudget);
 	onEvent("forecast", renderForecast);
 
 	return {
@@ -321,6 +344,7 @@ export function bindUi(store: SettingsStore = settings): UiController {
 			const abandoned = getElement<HTMLButtonElement>("demo-abandoned");
 			const mechanics = getElement<HTMLButtonElement>("demo-mechanics");
 			const forecast = getElement<HTMLButtonElement>("demo-forecast");
+			const experimental = getElement<HTMLButtonElement>("demo-experimental");
 			if (!a1lib.hasAlt1) {
 				controls.hidden = false;
 			}
@@ -340,6 +364,10 @@ export function bindUi(store: SettingsStore = settings): UiController {
 			forecast.addEventListener("click", () => {
 				driver.startForecastKill();
 				addAlert("Forecast demo started: anchors, resync, never-repeat, drift, and pre-call checks are running.");
+			});
+			experimental.addEventListener("click", () => {
+				driver.startExperimental();
+				addAlert("Experimental demo started: fixture verdicts, confidence suspension, budget decimation, and re-arm checks are running.");
 			});
 		},
 		connectPhase1(machine: FightStateMachine, encounter: EncounterDefinition): void {

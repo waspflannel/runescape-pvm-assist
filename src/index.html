@@ -130,6 +130,23 @@
 						<span><strong>Calibration mode</strong><small>Collect pixels, reader diagnostics, and debuff icons.</small></span>
 						<input id="calibration-enabled" type="checkbox" />
 					</label>
+					<div class="settings-subheading"><span>Experimental detectors</span><span class="experimental-badge">OFF BY DEFAULT</span></div>
+					<label class="setting-row setting-toggle" for="experimental-web-shield">
+						<span><strong>Web-shield template <span class="experimental-badge">EXPERIMENTAL</span></strong><small>Owner capture required before production use.</small></span>
+						<input id="experimental-web-shield" type="checkbox" />
+					</label>
+					<label class="setting-row setting-toggle" for="experimental-acid-spider">
+						<span><strong>Acidic-spider color scan <span class="experimental-badge">EXPERIMENTAL</span></strong><small>Low-confidence frames self-disable.</small></span>
+						<input id="experimental-acid-spider" type="checkbox" />
+					</label>
+					<label class="setting-row setting-toggle" for="experimental-acid-readout">
+						<span><strong>Acid percentage OCR <span class="experimental-badge">EXPERIMENTAL</span></strong><small>Region is pending owner capture.</small></span>
+						<input id="experimental-acid-readout" type="checkbox" />
+					</label>
+					<label class="setting-row setting-toggle" for="experimental-prayer">
+						<span><strong>P4 prayer spike <span class="experimental-badge">EXPERIMENTAL</span></strong><small>Projectile fixtures are required for safe calls.</small></span>
+						<input id="experimental-prayer" type="checkbox" />
+					</label>
 				</div>
 				<div class="settings-actions">
 					<button id="overlay-test" type="button">Test game overlay</button>
@@ -194,6 +211,7 @@
 						<button id="demo-abandoned" type="button">Run abandoned demo</button>
 						<button id="demo-mechanics" type="button">Run mechanics demo</button>
 						<button id="demo-forecast" type="button">Run forecast demo</button>
+						<button id="demo-experimental" type="button">Run experimental demo</button>
 					</div>
 				</div>
 				<div id="overlay-preview" class="overlay-preview" hidden aria-live="polite"></div>
@@ -202,6 +220,7 @@
 			<footer class="app-footer" aria-live="polite">
 				<span id="capture-health">Capture: waiting for Alt1</span>
 				<span id="detector-health">0 detectors</span>
+				<span id="experimental-health">Experimental: idle</span>
 			</footer>
 		</main>
 		<script src="main.js"></script>
