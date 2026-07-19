@@ -1,0 +1,16 @@
+{
+	"name": "Araxxor Assist",
+	"description": "A compact Alt1 app shell for pixel-aware combat assistance.",
+	"permissions": "pixel,overlay",
+	"appUrl": "./index.html",
+	"configUrl": "./appconfig.json",
+	"iconUrl": "./icon.png",
+	"defaultWidth": 320,
+	"defaultHeight": 420,
+	"minWidth": 240,
+	"minHeight": 260,
+	"maxWidth": 800,
+	"maxHeight": 900,
+	"requestHandlers": {},
+	"activators": []
+}

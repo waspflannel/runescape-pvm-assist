@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Araxxor Assist</title>
+	</head>
+	<body>
+		<main class="app-shell">
+			<header class="app-header" aria-label="Application header">
+				<div>
+					<p class="eyebrow">ALT1 COMPANION</p>
+					<h1>Araxxor Assist</h1>
+				</div>
+				<div class="environment-indicator" aria-live="polite">
+					<span id="env-status-dot" class="status-dot status-unknown" aria-hidden="true"></span>
+					<span id="env-status-text">Checking environment</span>
+				</div>
+			</header>
+
+			<section id="mode-banner" class="mode-banner" hidden aria-live="polite"></section>
+
+			<section class="panel environment-panel" aria-labelledby="environment-title">
+				<div class="panel-heading">
+					<div>
+						<p class="eyebrow">STARTUP CHECK</p>
+						<h2 id="environment-title">Environment</h2>
+					</div>
+					<span id="environment-summary" class="panel-summary">unknown</span>
+				</div>
+				<ul id="environment-checks" class="checklist"></ul>
+			</section>
+
+			<section id="hud" class="panel hud-panel" aria-labelledby="hud-title">
+				<div class="panel-heading">
+					<div>
+						<p class="eyebrow">LIVE WINDOW</p>
+						<h2 id="hud-title">HUD</h2>
+					</div>
+					<span class="placeholder-chip">phase 0</span>
+				</div>
+				<p class="placeholder-text">HUD sockets are ready. Later phases can fill this space with encounter state.</p>
+			</section>
+
+			<section id="alerts" class="panel alerts-panel" aria-labelledby="alerts-title">
+				<div class="panel-heading">
+					<div>
+						<p class="eyebrow">EVENT LOG</p>
+						<h2 id="alerts-title">Alerts</h2>
+					</div>
+				</div>
+				<ul id="alert-list" class="alert-list" aria-live="polite">
+					<li class="empty-state">No alerts yet.</li>
+				</ul>
+			</section>
+
+			<details id="settings" class="panel settings-panel" open>
+				<summary>
+					<span>
+						<span class="eyebrow">CONTROL ROOM</span>
+						<strong>Settings</strong>
+					</span>
+					<span class="summary-chevron" aria-hidden="true">⌄</span>
+				</summary>
+				<div class="settings-grid">
+					<label class="setting-row" for="capture-interval">
+						<span><strong>Capture interval</strong><small>Lower values use more capture budget.</small></span>
+						<span class="setting-control"><input id="capture-interval" type="number" min="100" max="2000" step="50" /> <span>ms</span></span>
+					</label>
+					<label class="setting-row" for="master-volume">
+						<span><strong>Master volume</strong><small>Audio is wired in a later phase.</small></span>
+						<span class="setting-control"><input id="master-volume" type="range" min="0" max="1" step="0.05" /> <output id="volume-value">70%</output></span>
+					</label>
+					<label class="setting-row setting-toggle" for="alerts-enabled">
+						<span><strong>Alerts enabled</strong><small>Keep the alert pipeline armed.</small></span>
+						<input id="alerts-enabled" type="checkbox" />
+					</label>
+					<label class="setting-row setting-toggle" for="expert-mode">
+						<span><strong>Expert mode</strong><small>Reserved for concise callouts.</small></span>
+						<input id="expert-mode" type="checkbox" />
+					</label>
+					<label class="setting-row" for="closed-path">
+						<span><strong>Closed path</strong><small>Remember the path choice for later phases.</small></span>
+						<select id="closed-path">
+							<option value="">Not selected</option>
+							<option value="minions">Minions</option>
+							<option value="acid">Acid</option>
+							<option value="darkness">Darkness</option>
+						</select>
+					</label>
+					<label class="setting-row setting-toggle" for="calibration-enabled">
+						<span><strong>Calibration mode</strong><small>Panel reserved for Phase 1 instrumentation.</small></span>
+						<input id="calibration-enabled" type="checkbox" />
+					</label>
+				</div>
+				<div class="settings-actions">
+					<button id="overlay-test" type="button">Test game overlay</button>
+					<span id="overlay-test-status" class="action-note">Alt1 only</span>
+				</div>
+			</details>
+
+			<section id="calibration" class="panel calibration-panel" hidden aria-hidden="true" aria-labelledby="calibration-title">
+				<p class="eyebrow">INSTRUMENTATION SOCKET</p>
+				<h2 id="calibration-title">Calibration</h2>
+				<p class="placeholder-text">Calibration capture controls arrive in Phase 1.</p>
+			</section>
+
+			<section id="demo-controls" class="panel demo-panel" hidden aria-labelledby="demo-title">
+				<div class="panel-heading">
+					<div>
+						<p class="eyebrow">REVIEW MODE</p>
+						<h2 id="demo-title">Demo driver</h2>
+					</div>
+					<span class="placeholder-chip">synthetic</span>
+				</div>
+				<p class="placeholder-text">Exercise the production event bus without a linked game client.</p>
+				<div class="demo-actions">
+					<label for="demo-environment">Simulated environment</label>
+					<select id="demo-environment">
+						<option value="live">Live environment</option>
+						<option value="no-pixel">Simulate: no pixel permission</option>
+						<option value="no-overlay">Simulate: no overlay permission</option>
+						<option value="not-linked">Simulate: client not linked</option>
+						<option value="healthy">Simulate: healthy Alt1</option>
+					</select>
+					<button id="demo-start" type="button">Run health demo</button>
+				</div>
+			</section>
+
+			<footer class="app-footer" aria-live="polite">
+				<span id="capture-health">Capture: waiting for Alt1</span>
+				<span id="detector-health">0 detectors</span>
+			</footer>
+		</main>
+		<script src="main.js"></script>
+	</body>
+</html>
