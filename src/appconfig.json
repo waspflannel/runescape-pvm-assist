@@ -1,5 +1,5 @@
 {
-	"name": "Araxxor Assist",
+	"appName": "Araxxor Assist",
 	"description": "A compact Alt1 app shell for pixel-aware combat assistance.",
 	"permissions": "pixel,overlay",
 	"appUrl": "./index.html",
