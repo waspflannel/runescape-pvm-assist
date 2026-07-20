@@ -11,6 +11,6 @@
 	"minHeight": 260,
 	"maxWidth": 800,
 	"maxHeight": 900,
-	"requestHandlers": {},
+	"requestHandlers": [],
 	"activators": []
 }
