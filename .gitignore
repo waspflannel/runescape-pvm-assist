@@ -5,3 +5,7 @@ dist/
 DESIGN.md
 phases/
 docs/
+
+# Local agent metadata and prose documentation stay out of the source repository.
+.claude/
+**/README.md
